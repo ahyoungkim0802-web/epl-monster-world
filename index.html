@@ -123,6 +123,8 @@ body.busy [data-act]{pointer-events:none;opacity:.7}
 .mi .t{flex:1;min-width:0}
 .mi .t b{display:block;font-weight:600;overflow-wrap:anywhere}
 .mi .t span{font-size:12.5px;color:var(--muted)}
+.card.epl-hw{border-color:var(--lav);background:linear-gradient(180deg,#fff,#fbf8ff)}
+.hw-mi .t b{font-size:15px}
 .xpv{font-family:var(--display);font-weight:700;color:var(--lav-deep);white-space:nowrap}
 .empty{padding:14px;border:1.5px dashed var(--line);border-radius:14px;color:var(--muted);font-size:13.5px;text-align:center}
 
@@ -747,10 +749,13 @@ const Demo={
     mk('seoa','서아','Reader','lumi',1250,'루미',4);
     mk('jiho','지호','Writer','mochi',10650,'모찌',27);
     mk('hayun','하윤','Reader',null,0,'',0);
-    const mi=(sid,a,title,status)=>st.missions.push({id:uuid(),student_id:sid,activity:a,title,xp:st.set.activity_xp[a],due_date:today(),status,batch_id:uuid(),created_by:'t1',created_at:iso(now),requested_at:status==='requested'?iso(now):null});
+    const mi=(sid,a,title,status,ref)=>st.missions.push({id:uuid(),student_id:sid,activity:a,title,xp:st.set.activity_xp[a],due_date:today(),status,batch_id:uuid(),created_by:'t1',created_at:iso(now),requested_at:status==='requested'?iso(now):null,source_ref:ref||null});
     mi('minjun','vocab','Auto Voca Day 12','requested');mi('minjun','syntax','Syntax Builder Unit 4','assigned');mi('minjun','homework','오늘의 숙제','assigned');
     mi('seoa','grammar','Grammar Unit 3','requested');mi('seoa','vocab','Auto Voca Day 5','assigned');
     mi('jiho','writing','Writing Builder: My Weekend','requested');mi('jiho','challenge','11월 영어 챌린지','assigned');
+    mi('minjun','grammar','✔ Grammar Time 2 Unit 3 본책·워크북 풀어오세요','assigned','epl_os:se_demo:q_demo1');
+    mi('minjun','vocab','✔ Auto Voca 3 Unit 12까지 온라인 학습 해오세요','assigned','epl_os:se_demo:q_demo2');
+    mi('seoa','writing','✔ Writing Builder 1 Unit 5 마무리해 오세요','assigned','epl_os:se_demo:q_demo3');
     st.books.push({id:uuid(),student_id:'minjun',title:'Magic Tree House #10 Ghost Town at Sundown',title_key:'magictreehouse10ghosttownatsundown',status:'requested',created_at:iso(now)});
     this.st=st;this.save();
   },
@@ -1170,6 +1175,15 @@ function missionRow(m){const a=ACT[m.activity]||['··',m.activity];let act='';
   else if(m.status==='approved')act=`<span class="pill ok">승인 +${m.xp}</span>`;
   else if(m.status==='rejected')act=`<button class="btn sm" data-act="reqMission" data-id="${m.id}">다시 요청</button>`;
   return `<div class="mi"><div class="chip a-${esc(m.activity)}">${a[0]}</div><div class="t"><b>${esc(m.title||a[1])}</b><span>${a[1]}${m.status==='rejected'?' · 다시 확인이 필요합니다':''}</span></div>${m.status==='approved'?'':`<span class="xpv">${m.xp} XP</span>`}${act}</div>`}
+function isEplHw(m){return !!(m&&m.source_ref&&String(m.source_ref).indexOf('epl_os:')===0)}
+function eplHwRow(m){const a=ACT[m.activity]||['··',m.activity];let act='';
+  if(m.status==='assigned')act=`<button class="btn sm l" data-act="reqMission" data-id="${m.id}">숙제 했다!</button>`;
+  else if(m.status==='requested')act=`<span class="pill wait">선생님 확인 중</span>`;
+  else if(m.status==='approved')act=`<span class="pill ok">승인 +${m.xp} XP</span>`;
+  else if(m.status==='rejected')act=`<button class="btn sm" data-act="reqMission" data-id="${m.id}">다시 요청</button>`;
+  const due=m.due_date?' · '+esc(fmtD(m.due_date))+'까지':'';
+  const lbl={vocab:'단어 숙제',grammar:'문법 숙제',writing:'라이팅 숙제',syntax:'구문 숙제',homework:'숙제'}[m.activity]||a[1];
+  return `<div class="mi hw-mi"><div class="chip a-${esc(m.activity)}">${a[0]}</div><div class="t"><b>${esc(m.title||a[1])}</b><span>${lbl}${due}${m.status==='rejected'?' · 다시 확인이 필요합니다':''}</span></div>${m.status==='approved'?'':`<span class="xpv">${m.xp} XP</span>`}${act}</div>`}
 function evoOpts(m){const sp=m&&spOf(m.species_id),need=sp?reqLv(sp,m.stage+1):null,b=W.stones||{},o=[];if(!m||m.stage>=3||need==null||m.level<need)return o;
   if(m.stage===1){if((b.evo||0)>=1)o.push(['evo','진화석 1개']);if((b.legend||0)>=1)o.push(['legend','전설석 1개'])}else{if((b.legend||0)>=1)o.push(['legend','전설석 1개']);if((b.evo||0)>=2)o.push(['evo2','진화석 2개'])}return o}
 function stoneHint(kind){const S=W.set.activity_stones||{},a=Object.keys(S).filter(k=>S[k]===kind&&ACT[k]).map(k=>ACT[k][1]);return a.length?a.join(', '):'선생님이 정한 활동'}
@@ -1226,7 +1240,7 @@ function viewStudent(){
   const tabs=[['home','Home'],['map','Map'],['house','My Room'],['dex','Monsters'],['books','Reading']];
   let main='';
   if(UI.tab==='home'){
-    const t0=today(),open=W.missions.filter(x=>['assigned','requested','rejected'].includes(x.status)||(x.status==='approved'&&x.decided_at&&ymd(x.decided_at)===t0)).sort((a,b)=>(a.status==='approved')-(b.status==='approved'));
+    const t0=today(),isOpenM=x=>['assigned','requested','rejected'].includes(x.status)||(x.status==='approved'&&x.decided_at&&ymd(x.decided_at)===t0),allOpenM=W.missions.filter(isOpenM).sort((a,b)=>(a.status==='approved')-(b.status==='approved')),hwOpen=allOpenM.filter(isEplHw),open=allOpenM.filter(x=>!isEplHw(x));
     const dx=dayXP(),ws=weekStart(),days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);return ymd(d)}),vals=days.map(d=>Math.max(0,dx[d]||0)),wsum=vals.reduce((a,b)=>a+b,0),vmax=Math.max(60,...vals);
     let streak=0;for(let i=0;i<60;i++){const d=new Date();d.setDate(d.getDate()-i);if((dx[ymd(d)]||0)>0)streak++;else if(i>0)break}
     const nbooks=W.books.filter(b=>b.status==='approved').length,owned=new Set(W.badges.map(b=>b.badge_id));
@@ -1241,6 +1255,9 @@ function viewStudent(){
      </section>
      ${eggs.length?`<div class="card" style="border-color:var(--coral)"><h3>New Egg! <small>${esc(eggs[0].source)}</small></h3><button class="btn p" data-act="tab" data-t="dex">도감에서 부화하기</button></div>`:''}
      ${duelCards()}${streakCard()}${selfReportCard(t0)}
+     ${hwOpen.length?`<section class="card epl-hw"><h3>Today's Homework <small>${hwOpen.filter(x=>['requested','approved'].includes(x.status)).length} / ${hwOpen.length} 완료 · EPL OS</small></h3>
+      ${hwOpen.map(eplHwRow).join('')}
+      <p class="tiny muted" style="margin-top:10px">숙제를 마치면 <b>숙제 했다!</b>를 누르세요. 선생님이 확인하면 XP가 지급됩니다.</p></section>`:''}
      <section class="card"><h3>Today's Missions <small>${open.filter(x=>x.status==='approved').length} / ${open.length} 완료</small></h3>
       ${open.length?open.map(missionRow).join(''):'<div class="empty">아직 오늘 요청한 미션이 없습니다. 활동을 마쳤으면 위의 \'다 했어요\'에서 골라 주세요.</div>'}
       <p class="tiny muted" style="margin-top:10px">완료 요청 후 선생님이 확인하면 XP가 지급됩니다.</p></section>
@@ -1344,7 +1361,7 @@ function viewTeacher(){
     const lag=W.me.is_admin?(W.wordStatus||[]).filter(x=>x.backlog>=3).sort((a,b)=>b.backlog-a.backlog):[];
     main=`${lag.length?`<section class="card" style="margin-bottom:12px"><h3>단어 복습이 3개 이상 밀린 학생 <small>${lag.length}명 · 원장 화면</small></h3><div class="chips">${lag.map(x=>`<button class="ck" data-act="openStu" data-id="${x.student_id}">${esc(stuName(x.student_id))} <b>${x.backlog}</b></button>`).join('')}</div></section>`:''}<div class="grid g2"><div class="stack">
      <section class="card"><h3>미션 완료 요청 <small>${pm.length}건</small></h3>${pm.length?`<div class="tw"><table><thead><tr><th><input type="checkbox" id="allM" aria-label="전체 선택" ${pm.every(m=>UI.selM.has(m.id))?'checked':''}></th><th>학생</th><th>미션</th><th class="r">XP</th></tr></thead><tbody>
-       ${pm.map(m=>`<tr class="${UI.selM.has(m.id)?'sel':''}"><td><input type="checkbox" class="cm" value="${m.id}" id="cm${m.id}" ${UI.selM.has(m.id)?'checked':''}></td><td><label for="cm${m.id}"><b>${esc(stuName(m.student_id))}</b></label></td><td>${esc(m.title||ACT[m.activity]?.[1]||m.activity)}<br><span class="tiny muted">${ACT[m.activity]?.[1]||''}</span></td><td class="r num">${m.xp}</td></tr>`).join('')}</tbody></table></div>
+       ${pm.map(m=>`<tr class="${UI.selM.has(m.id)?'sel':''}"><td><input type="checkbox" class="cm" value="${m.id}" id="cm${m.id}" ${UI.selM.has(m.id)?'checked':''}></td><td><label for="cm${m.id}"><b>${esc(stuName(m.student_id))}</b></label></td><td>${esc(m.title||ACT[m.activity]?.[1]||m.activity)}<br><span class="tiny muted">${ACT[m.activity]?.[1]||''}${isEplHw(m)?' · EPL OS 숙제':''}</span></td><td class="r num">${m.xp}</td></tr>`).join('')}</tbody></table></div>
        <div class="row end" style="margin-top:12px"><button class="btn d" data-act="decideM" data-ok="0">선택 반려</button><button class="btn p" data-act="decideM" data-ok="1">선택 승인 · XP 지급</button></div>`:'<div class="empty">대기 중인 요청이 없습니다.</div>'}</section>
      <section class="card"><h3>독서 완료 요청 <small>${pb.length}건 · 이해도 확인 후 승인</small></h3>${pb.length?`<div class="tw"><table><thead><tr><th><input type="checkbox" id="allB" aria-label="전체 선택" ${pb.every(b=>UI.selB.has(b.id))?'checked':''}></th><th>학생</th><th>책 제목</th></tr></thead><tbody>
        ${pb.map(b=>`<tr class="${UI.selB.has(b.id)?'sel':''}"><td><input type="checkbox" class="cb" value="${b.id}" id="cb${b.id}" ${UI.selB.has(b.id)?'checked':''}></td><td><label for="cb${b.id}"><b>${esc(stuName(b.student_id))}</b></label></td><td>${esc(b.title)}</td></tr>`).join('')}</tbody></table></div>
@@ -1381,7 +1398,7 @@ function viewTeacher(){
       <div class="row"><label class="field" style="flex:1">XP<input id="aXp" type="number" min="-5000" max="5000" value="${W.set.activity_xp[UI.qa]}"></label><label class="field" style="flex:1">날짜<input id="aDue" type="date" value="${today()}"></label></div>
       <div><p class="tiny muted" style="margin-bottom:6px">③ 학생 <button type="button" class="btn sm g" data-act="qAll">전체 선택/해제</button></p><div class="chips">${stu.map(p=>`<button type="button" class="ck ${UI.qs.has(p.id)?'on':''}" data-act="qStu" data-id="${p.id}">${esc(p.display_name)}</button>`).join('')}</div></div>
       <button class="btn p" ${UI.qs.size?'':'disabled'}>${UI.qs.size}명에게 배정</button></form>
-     <section class="card"><h3>진행 중인 미션 <small>${open.length}건</small></h3>${open.length?`<div class="tw"><table><thead><tr><th>학생</th><th>미션</th><th class="r">XP</th><th></th></tr></thead><tbody>${open.map(m=>`<tr><td><b>${esc(stuName(m.student_id))}</b></td><td>${esc(m.title||ACT[m.activity]?.[1])} ${m.status==='rejected'?'<span class="pill no">반려됨</span>':''}</td><td class="r num">${m.xp}</td><td class="r"><button class="btn sm p" data-act="approveOne" data-id="${m.id}">승인</button> <button class="btn sm d" data-act="cancelM" data-id="${m.id}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">진행 중인 미션이 없습니다.</div>'}</section></div>`;
+     <section class="card"><h3>진행 중인 미션 <small>${open.length}건</small></h3>${open.length?`<div class="tw"><table><thead><tr><th>학생</th><th>미션</th><th class="r">XP</th><th></th></tr></thead><tbody>${open.map(m=>`<tr><td><b>${esc(stuName(m.student_id))}</b></td><td>${isEplHw(m)?'<span class="pill">EPL OS 숙제</span> ':''}${esc(m.title||ACT[m.activity]?.[1])} ${m.status==='rejected'?'<span class="pill no">반려됨</span>':''}</td><td class="r num">${m.xp}</td><td class="r"><button class="btn sm p" data-act="approveOne" data-id="${m.id}">승인</button> <button class="btn sm d" data-act="cancelM" data-id="${m.id}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">진행 중인 미션이 없습니다.</div>'}</section></div>`;
   }else if(UI.ttab==='map'){main=viewMap();
   }else if(UI.ttab==='words'){main=viewWords(stu);
   }else if(UI.ttab==='items'){main=dexAdminOk()?viewItemsAdmin():'';
