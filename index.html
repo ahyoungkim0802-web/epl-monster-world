@@ -33,10 +33,11 @@ const BILLING = {
   seller: '이피엘북스토어',          // 판매·세금계산서 발행 주체
   contact: '',                      // 문의 채널(카톡·메일·전화)
   bank: '', holder: '', account: '', // 입금 계좌
+  // 카드·간편결제는 리틀리(litt.ly/eplenglish) 상품 페이지로 연결합니다. (금액은 부가세 포함)
   plans: {
-    light:    { name: '라이트',   cap: 50,  price: 39000  },
-    standard: { name: '스탠다드', cap: 100, price: 69000  },
-    pro:      { name: '프로',     cap: 200, price: 109000 }
+    light:    { name: '라이트',   cap: 50,  price: 39000,  card: 'https://litt.ly/eplenglish/sale/iGTDK4Z' },
+    standard: { name: '스탠다드', cap: 100, price: 69000,  card: 'https://litt.ly/eplenglish/sale/WdJa7ld' },
+    pro:      { name: '프로',     cap: 200, price: 109000, card: 'https://litt.ly/eplenglish/sale/Na8FkJL' }
   }
 };
 </script>
@@ -461,6 +462,16 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--lav-deep)}
 .kv div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13.5px;border-bottom:1px solid var(--line);padding:7px 0}
 .kv div:last-child{border-bottom:0}.kv span{color:var(--muted);font-size:12.5px}.kv b{font-weight:600;text-align:right}
 .kv .code{font-family:var(--display);font-size:19px;letter-spacing:.05em}
+/* 카드·간편결제(리틀리) 안내 상자 */
+.cardpay{border:1px solid #CFE4D6;background:#F4F9F5;border-radius:16px;padding:12px 14px}
+.cardpay .cphead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cardpay .amt{font-family:var(--display);font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;line-height:1.2}
+.cardpay .cpbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.cardpay .cpnote{margin-top:8px;line-height:1.55;word-break:keep-all}
+.cardpay .cpnote .code{font-family:var(--display);font-size:14px;letter-spacing:.02em;color:var(--ink);background:#fff;border:1px solid #CFE4D6;border-radius:6px;padding:1px 6px}
+@media(max-width:520px){.cardpay .cpbtn{width:100%}}
+.paysep{display:flex;align-items:center;gap:8px;margin:4px 0 0;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.02em}
+.paysep::before,.paysep::after{content:"";flex:1;height:1px;background:var(--line)}
 .openstep{display:flex;gap:9px;font-size:12.5px;color:var(--muted);line-height:1.5;margin:2px 0 -2px}
 .openstep i{flex:none;font-style:normal;font-weight:800;color:var(--lav-deep)}
 label.pkset{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-radius:14px}
@@ -1306,6 +1317,14 @@ function billModal(sel){
     <div class="kv"><div><span>학원</span><b>${esc(a.name||'')} (${esc(a.code||'')})</b></div><div><span>지금 상태</span><b>${state}</b></div></div>
     <div><p class="tiny muted" style="margin-bottom:6px">요금제를 고르면 원생 수 한도가 함께 올라갑니다.</p>
       <div class="plans">${Object.entries(BILLING.plans).map(([k,v])=>`<button class="plan ${k===plan?'on':''}" data-act="billPlan" data-p="${k}"><b>${v.name}</b><span class="p">₩${v.price.toLocaleString()}</span><span>학생 ${v.cap}명 · 월</span></button>`).join('')}</div></div>
+    <div class="cardpay">
+      <div class="cphead">
+        <div><span class="tiny muted">카드·간편결제 · 부가세 포함</span><div class="amt num">${(P.price+vat).toLocaleString()}원</div><span class="tiny muted">${P.name} · 학생 ${P.cap}명 · 1개월</span></div>
+        ${P.card?`<a class="btn p cpbtn" id="billCardBtn" data-act="billCard" data-p="${plan}" href="${esc(P.card)}" target="_blank" rel="noopener">💳 카드·간편결제 (리틀리)</a>`:`<span class="pill gray">카드결제 준비 중</span>`}
+      </div>
+      ${P.card?`<p class="tiny muted cpnote">버튼을 누르면 리틀리 결제 페이지가 새 탭으로 열리고 학원 코드가 복사됩니다. 주문 메모(요청사항)에 학원 코드 <b class="code">${esc(a.code||'')}</b> 꼭 적어 주세요. <button class="btn sm g" data-act="billCode" data-code="${esc(a.code||'')}">학원 코드 복사</button></p>`:`<p class="tiny muted cpnote">카드·간편결제는 준비 중입니다. 아래 계좌이체·세금계산서로 신청해 주세요.</p>`}
+    </div>
+    <div class="paysep">또는 계좌이체 · 세금계산서</div>
     <div class="kv"><div><span>금액 (부가세 별도)</span><b>월 ${P.price.toLocaleString()}원 + 부가세 ${vat.toLocaleString()}원 = ${(P.price+vat).toLocaleString()}원</b></div>
       <div><span>결제 방법</span><b>계좌이체 · 세금계산서</b></div>
       <div><span>판매·계산서</span><b>${esc(BILLING.seller)}</b></div>
@@ -2280,6 +2299,10 @@ const A={
   loginMode(d){UI.loginMode=d.m;render()},
   billOpen(){UI.billPlan=null;billModal()},
   billPlan(d){UI.billPlan=d.p;billModal(d.p)},
+  billCard(d){const p=(d.p&&BILLING.plans[d.p])?d.p:billPick(),v=BILLING.plans[p];if(!v||!v.card)return;
+    const code=(W&&W.academy&&W.academy.code)||'';
+    if(code&&navigator.clipboard){try{navigator.clipboard.writeText(code).then(()=>toast('학원 코드 '+code+'를 복사했습니다. 결제 페이지의 요청사항에 꼭 적어 주세요.')).catch(()=>{})}catch(e){}}},
+  billCode(d){const c=d.code||'';if(!c)return;try{navigator.clipboard.writeText(c).then(()=>toast('학원 코드 '+c+'를 복사했습니다.')).catch(()=>toast('복사하지 못했습니다. 직접 선택해 주세요.',true))}catch(e){toast('복사하지 못했습니다.',true)}},
   billCopy(){try{navigator.clipboard.writeText(billText()).then(()=>toast('신청서를 복사했습니다. 운영사에 붙여 넣어 보내 주세요.')).catch(()=>toast('복사하지 못했습니다. 직접 선택해 주세요.',true))}catch(e){toast('복사하지 못했습니다.',true)}},
   async billSend(){const g=id=>($('#'+id)||{}).value||'',p=billPick();
     const r=await call('billing_request',{plan:p,contact:g('bContact'),biz_no:g('bBizNo'),biz_name:g('bBizName'),biz_owner:g('bBizOwner'),biz_addr:g('bBizAddr')},'결제 신청을 접수했습니다. 입금 계좌와 금액을 곧 안내드립니다.');
