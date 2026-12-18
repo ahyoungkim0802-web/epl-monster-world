@@ -1221,34 +1221,29 @@ function viewLogin(mode){
   else{body=`<form class="card stack" id="fLogin"><label class="field">학원 코드<input id="lAc" autocapitalize="none" autocomplete="organization" value="${esc(acCode())}" placeholder="학원에서 알려 준 코드" required></label><label class="field">아이디<input id="lId" autocomplete="username" autocapitalize="none" required></label>
      <label class="field">비밀번호<input id="lPw" type="password" autocomplete="current-password" required></label>
      <button class="btn p">로그인</button><button type="button" class="btn sm g" data-act="loginMode" data-m="teacher">선생님 계정 만들기</button>
-     <p class="tiny muted">학생 계정은 선생님이 만들어 드립니다. 비밀번호를 잊었다면 선생님께 말씀해 주세요.</p></form>
-     <div class="ownerbox"><div class="t">🏫 학원을 아직 안 만드셨나요?</div>
-       <p>다른 학원도 쓸 수 있습니다. 5분이면 학원이 열리고, 14일 동안 학생 10명까지 무료입니다. 카드 등록은 받지 않습니다. 체험 뒤에는 월 19,000원 오픈 특가 단일 요금제(학생 200명까지 · 전 기능 · 부가세 포함)입니다.</p>
-       <button type="button" class="btn p" data-act="loginMode" data-m="open">학원 무료 체험 시작하기 (14일 · 학생 10명)</button></div>`}
+     <p class="tiny muted">학생 계정은 선생님이 만듭니다 · 비밀번호 분실은 선생님께</p></form>
+     <div class="ownerbox"><div class="t">🏫 학원을 운영 중이신가요?</div>
+       <p>5분이면 열립니다 · <b>14일 무료</b> · 학생 10명까지<br>카드 등록 없음 · 이후 월 19,000원 (학생 200명까지)</p>
+       <button type="button" class="btn p" data-act="loginMode" data-m="open">학원 무료로 열기</button></div>`}
   $('#app').innerHTML=`${demoBar()}<div class="login"><div class="logo">${trio}<h1>MONSTER WORLD</h1><p>READ. BUILD. EVOLVE.</p></div>${body}</div>`;
 }
 
 /* ================= 화면: 학원 개설(무료 체험) ================= */
 function viewOpenAcademy(){
-  return `<div class="login"><div class="logo"><h1>학원 열기</h1><p>5분이면 끝납니다 · 14일 무료 · 학생 10명</p></div>
+  return `<div class="login"><div class="logo"><h1>학원 열기</h1><p>5분 · 14일 무료 · 학생 10명</p></div>
   <form class="card stack" id="fOpen">
-    <div class="openstep"><i>1</i><span>학원 이름과 코드를 정합니다. 코드는 학생 접속 주소 <b>/?a=코드</b> 에 쓰입니다.</span></div>
+    <div class="openstep"><i>1</i><span>학원 이름과 코드를 정합니다. <span class="tiny muted">학생 주소 <b>/?a=코드</b></span></span></div>
     <label class="field">학원 이름<input id="oName" maxlength="40" placeholder="예: 한결영어학원" required></label>
     <label class="field">원하는 학원 코드 <span class="tiny muted" id="oCodeMsg">영문 소문자·숫자 3~12자</span><input id="oCode" autocapitalize="none" maxlength="12" placeholder="예: hangyeol" required></label>
-    <div class="openstep"><i>2</i><span>원장님 계정을 만듭니다. 이 아이디와 비밀번호로 로그인합니다.</span></div>
+    <div class="openstep"><i>2</i><span>원장님 로그인 계정을 만듭니다.</span></div>
     <label class="field">원장 이름<input id="oOwner" maxlength="20" required></label>
     <label class="field">아이디<input id="oId" autocapitalize="none" maxlength="20" placeholder="영문 소문자·숫자 3~20자" required></label>
     <label class="field">비밀번호<input id="oPw" type="password" minlength="6" autocomplete="new-password" required></label>
     <label class="field">연락처 <span class="tiny muted">선택 · 결제 안내에 씁니다</span><input id="oContact" maxlength="60" placeholder="전화번호 또는 메일"></label>
-    <div class="openstep"><i>3</i><span>우리 학원 용어를 고릅니다. 나중에 「기준 설정」에서 바꿀 수 있습니다.</span></div>
-    <div class="stack" style="gap:6px">
-      <label class="ck pkset on"><input type="radio" name="oPreset" value="general" checked hidden> 기본 영어학원용 <span class="tiny muted">출석·단어·원서·숙제</span></label>
-      <label class="ck pkset"><input type="radio" name="oPreset" value="epl" hidden> EPL형 <span class="tiny muted">AR·NELT·클래스카드 포함</span></label>
-    </div>
-    <div class="note"><b>개인정보 안내</b> — 학원명·원장 이름·로그인 아이디·연락처(선택)를 받습니다. 학생 정보(이름·아이디·학습 기록)는 학원이 직접 등록하며, 서버 운영은 판매사(이피엘북스토어)가 위탁받아 처리합니다. 학생 데이터의 관리 주체는 학원입니다.</div>
+    <div class="note"><b>개인정보 안내</b> — 학원명·원장 이름·아이디·연락처(선택)를 받습니다. 학생 정보는 학원이 직접 등록·관리하고, 서버 운영은 판매사(이피엘북스토어)가 위탁합니다.</div>
     <label class="tiny" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="oAgree" required style="width:auto;min-height:auto;margin-top:3px"> <span>위 개인정보 수집·이용 및 처리 위탁 안내를 확인했습니다.</span></label>
-    <button class="btn p">학원 만들고 14일 체험 시작</button>
-    <button type="button" class="btn g" data-act="loginMode" data-m="">이미 학원이 있습니다 · 로그인</button>
+    <button class="btn p">학원 만들고 무료로 시작</button>
+    <button type="button" class="btn g" data-act="loginMode" data-m="">로그인</button>
   </form></div>`;
 }
 let _codeT=null;
@@ -1360,14 +1355,14 @@ function welcomeModal(){
   const w=UI.welcome,a=(W&&W.academy)||{};if(!w)return;
   const url=location.origin+location.pathname+'?a='+(a.code||w.code||'');
   modal(`<h2>학원이 열렸습니다 <button class="btn sm g" data-act="welcomeClose">닫기</button></h2><div class="stack">
-    <p class="tiny muted">14일 무료 체험이 시작되었습니다. 학생 10명까지 쓸 수 있고, 학부모 안내문은 학원 이름으로 나갑니다.</p>
+    <p class="tiny muted">14일 무료 체험이 시작되었습니다 · 학생 10명까지</p>
     <div class="kv">
       <div><span>학원 이름</span><b>${esc(a.name||w.name||'')}</b></div>
       <div><span>학원 코드</span><b class="code">${esc(a.code||w.code||'')}</b></div>
       <div><span>학생 접속 주소</span><b id="acUrl" style="font-size:12.5px;font-weight:500">${esc(url)}</b></div>
       <div><span>선생님 코드</span><b class="code">${esc(w.teacher_code||'')}</b></div>
     </div>
-    <div class="note">선생님 코드는 <b>지금 이 화면에서만</b> 보입니다. 다른 선생님이 가입할 때 필요하니 꼭 적어 두세요. 잃어버리면 운영사에 재발급을 요청하시면 됩니다.</div>
+    <div class="note">선생님 코드는 <b>지금만</b> 보입니다. 꼭 적어 두세요. 분실 시 운영사에 재발급 요청.</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">
       <button class="btn p" data-act="newStudent">첫 학생 등록</button>
       <button class="btn" data-act="copyUrl">접속 주소 복사</button>
@@ -2367,7 +2362,6 @@ function keep(fn){const v={t:$('#aTitle')?.value,x:$('#aXp')?.value,d:$('#aDue')
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[role="button"][data-act]')){e.preventDefault();e.target.click()}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('fitR')&&UI.fit){UI.fit.v={...(UI.fit.v||{dx:0,dy:0,s:1,r:0}),[t.dataset.k]:+t.value};const pv=document.querySelector('.fitpv'),sp=SPECIES_SEED.find(x=>x.id===UI.fit.sp),it=itemOf(UI.fit.id);if(pv&&sp){W.fits=W.fits||{};const k=UI.fit.sp+'|'+UI.fit.st+'|'+UI.fit.id,old=W.fits[k];W.fits[k]=UI.fit.v;pv.innerHTML=gearOn(monsterSVG(sp,UI.fit.st),{species_id:sp.id,stage:UI.fit.st,gear:{[it.slot]:UI.fit.id}});if(old)W.fits[k]=old;else delete W.fits[k]}const b=t.parentElement.querySelector('b');if(b)b.textContent=(+t.value).toFixed(2)}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='oCode'){clearTimeout(_codeT);_codeT=setTimeout(()=>{if($('#oCode')===t)checkCode()},450)}});
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='oPreset')document.querySelectorAll('label.pkset').forEach(l=>{const i=l.querySelector('input');l.classList.toggle('on',!!(i&&i.checked))})});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=A[el.dataset.act];if(f)f(el.dataset,el,e)});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='allM'){const pm=W.missions.filter(m=>m.status==='requested');t.checked?pm.forEach(m=>UI.selM.add(m.id)):UI.selM.clear();render()}
@@ -2390,8 +2384,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   try{
     if(id==='fLogin'){document.body.classList.add('busy');await api.login($('#lId').value.trim().toLowerCase(),$('#lPw').value,$('#lAc').value);await refresh()}
     else if(id==='fTeacher'){document.body.classList.add('busy');await api.signupTeacher($('#tId').value.trim().toLowerCase(),$('#tPw').value,$('#tName').value.trim(),$('#tCode').value.trim(),$('#tAc').value);await refresh();toast('선생님 계정이 준비되었습니다.')}
-    else if(id==='fOpen'){document.body.classList.add('busy');const v=x=>($('#'+x)||{}).value||'',pe=document.querySelector('input[name=oPreset]:checked');
-      const r=await api.openAcademy({name:v('oName').trim(),code:v('oCode').trim().toLowerCase(),owner:v('oOwner').trim(),login:v('oId').trim().toLowerCase(),pw:v('oPw'),contact:v('oContact').trim(),preset:pe?pe.value:'general'});
+    else if(id==='fOpen'){document.body.classList.add('busy');const v=x=>($('#'+x)||{}).value||'';
+      const r=await api.openAcademy({name:v('oName').trim(),code:v('oCode').trim().toLowerCase(),owner:v('oOwner').trim(),login:v('oId').trim().toLowerCase(),pw:v('oPw'),contact:v('oContact').trim(),preset:'general'});
       UI.welcome=r;UI.loginMode='';await refresh();toast('학원이 열렸습니다. 14일 무료 체험이 시작됩니다.')}
     else if(id==='fBook'){if(await call('request_book',{title:$('#bTitle').value},'선생님께 완독 확인을 요청했습니다.'))0}
     else if(id==='fAssign'){const xp=Number($('#aXp').value);const r=await call('assign_missions',{students:[...UI.qs],activity:UI.qa,title:$('#aTitle').value.trim()||ACT[UI.qa][1],xp:Number.isFinite(xp)?xp:null,due:$('#aDue').value||today(),batch:uuid(),approve:false},r=>`${r.done}명에게 배정했습니다.`);if(r){UI.qs.clear();render()}}
