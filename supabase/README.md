@@ -52,3 +52,21 @@ select * from mw_ops_list();
 
 `index.html` 상단 `BILLING` 객체의 `contact`(문의 채널) · `bank` `account` `holder`(입금 계좌)는
 비워 두면 "신청 접수 후 안내"로 표시됩니다. 실제 값이 정해지면 그 네 칸만 채우면 됩니다.
+
+---
+
+# supabase/os_allinone.sql — OS(EPL OS) 올인원 허브 SQL · Phase 1
+
+EPL OS 를 몬스터월드 허브(Supabase 프로젝트 하나)에 얹어 **원장·선생님 계정 하나로 OS + 몬스터월드**를 함께 쓰게 하는 1회성 SQL 입니다.
+`schema.sql` → `migration_saas_v1.sql` 을 적용한 뒤, 이 파일 전체를 SQL Editor 에서 한 번 실행하세요(여러 번 실행해도 안전).
+
+| 구분 | 내용 |
+|---|---|
+| 테이블 | `os_state` (학원당 1행 · OS 상태 JSON · version 낙관적 잠금) · `os_snapshot` (학원별 일별 사본 30일) · `student_homework` 에 `academy_id` 추가(학원 격리 RLS) |
+| RPC(선생님) | `os_pull()` `os_version()` `os_push(p_data, p_version, p_snapshot)` `os_snapshot_save(p_data, p_version)` `os_snapshot_list()` `os_snapshot_get(p_day)` `os_homework_upsert(p_rows)` — 모두 `security definer` · `mw_need_teacher()` · 내 학원(`mw_my_academy()`)만 |
+| RPC(학생 포털 · anon) | `get_student_homework(p_token)` `set_student_homework_checks(p_token, p_checks)` — 토큰만으로 자기 행만 |
+| 버킷 | `os-archive` (비공개) — `{academy_id}/…` 폴더만, `mw_is_teacher()` |
+| 클라이언트 직접 쓰기 | 없음 — `os_state`·`os_snapshot`·`student_homework` 는 select 정책만(쓰기는 RPC 로만) |
+
+- 본문 상한: `os_push` / `os_snapshot_save` 12 MB.
+- 확인: `select * from os_state; select * from os_snapshot order by day desc limit 3;`
