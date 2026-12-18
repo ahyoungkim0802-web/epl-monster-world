@@ -476,6 +476,32 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--lav-deep)}
 .openstep i{flex:none;font-style:normal;font-weight:800;color:var(--lav-deep)}
 label.pkset{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-radius:14px}
 label.pkset .tiny{font-weight:400}
+/* 보상 상점 (Reward & Gifticon Shop) */
+.rw-hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.rw-hero .big{font-family:var(--display);font-size:32px;line-height:1}
+.rw-list{display:grid;gap:10px}
+@media(min-width:640px){.rw-list{grid-template-columns:repeat(2,1fr)}}
+.rw-item{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:16px;padding:14px;background:#fff}
+.rw-item.off{opacity:.55}
+.rw-item .rw-t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.rw-item h4{margin:0;font-size:15px;font-weight:700}
+.rw-item p{margin:0;font-size:13px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.rw-item .rw-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}
+.rw-cost{font-family:var(--display);font-size:18px}
+.rw-badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.rw-badge.custom{background:#E3F5EB;color:var(--mint-deep)}
+.rw-badge.giftishow{background:#FFE9E1;color:#B4543C}
+.rw-orders{display:grid}
+.rw-ord{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0}
+.rw-ord:last-child{border-bottom:0}
+.rw-ord .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rw-ord .t b{font-size:14px}
+.rw-ord .act{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.rw-note{border:1px solid #F1DFB8;background:#FFF8E8;border-radius:14px;padding:10px 12px;font-size:12.5px;color:#7A5A19;line-height:1.55;word-break:keep-all}
+.rw-stat{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rw-gh{display:grid;gap:4px}
+.rw-gh .hint{font-size:13px;letter-spacing:.02em}
+@media(max-width:520px){.tabs button{font-size:12.5px;padding:9px 2px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -511,7 +537,7 @@ const ELEM={fire:['불꽃','#E8743B'],water:['물','#3F96B8'],forest:['숲','#3F
 const elTag=e=>ELEM[e]?`<span class="el"><i style="background:${ELEM[e][1]}"></i>${ELEM[e][0]}</span>`:'';
 const DEMO=!(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_ANON_KEY);
 let W=null, api=null;
-const UI={wk:0,weekly:[],tab:'home',ttab:'approve',selM:new Set(),selB:new Set(),qs:new Set(),qa:'vocab',mine:(()=>{try{const v=localStorage.getItem('mw_mine');return v===null?undefined:v==='1'}catch(e){return undefined}})(),starter:null,calM:0,ledStu:''};
+const UI={wk:0,weekly:[],tab:'home',ttab:'approve',selM:new Set(),selB:new Set(),qs:new Set(),qa:'vocab',mine:(()=>{try{const v=localStorage.getItem('mw_mine');return v===null?undefined:v==='1'}catch(e){return undefined}})(),starter:null,calM:0,ledStu:'',rwFilter:'pending',rwAdmin:null,rwGift:null};
 
 function toast(msg,err){const o=$('.toast');if(o)o.remove();const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),err?4200:2600)}
 function modal(html){$('#modal').innerHTML=`<div class="ov" data-act="closeIfBg"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
@@ -772,7 +798,7 @@ const Demo={
     if(this.st.set.battle&&this.st.set.battle.hp===10&&this.st.set.battle.gate_hp===20)Object.assign(this.st.set.battle,{hp:120,gate_hp:240});this.st.wordPos=this.st.wordPos||[];this.st.battles=this.st.battles||[];this.st.misses=this.st.misses||[];
     if(!this.st.coins)this.st.coins=[{student_id:'minjun',amount:400,reason:'체험용 코인',ref:'demo',created_at:new Date().toISOString()},{student_id:'jiho',amount:900,reason:'체험용 코인',ref:'demo',created_at:new Date().toISOString()},{student_id:'seoa',amount:150,reason:'체험용 코인',ref:'demo',created_at:new Date().toISOString()}];
     if(!this.st.points)this.st.points=[['minjun',2400],['jiho',5200],['seoa',900]].map(([id,a])=>({student_id:id,amount:a,kind:'base',ref:'base',note:'체험용 포인트',created_at:new Date().toISOString()}));
-    this.st.inv=this.st.inv||[];this.st.homes=this.st.homes||[];this.st.stickers=this.st.stickers||[];this.st.duels=this.st.duels||[];this.st.dplay=this.st.dplay||[];for(const p of this.st.profiles)if(!p.visit_key)p.visit_key=uuid().replace(/-/g,'').slice(0,12);
+    this.st.inv=this.st.inv||[];this.st.homes=this.st.homes||[];this.st.stickers=this.st.stickers||[];this.st.duels=this.st.duels||[];this.st.dplay=this.st.dplay||[];this.st.rewardItems=this.st.rewardItems||[];this.st.rewardOrders=this.st.rewardOrders||[];this.st.rewardLedger=this.st.rewardLedger||[];this.st.giftishow=this.st.giftishow||null;for(const p of this.st.profiles)if(!p.visit_key)p.visit_key=uuid().replace(/-/g,'').slice(0,12);
     const D=JSON.parse(JSON.stringify(DEF_SET));this.st.set={...D,...this.st.set,activity_xp:{...D.activity_xp,...(this.st.set||{}).activity_xp}}},
   save(){try{localStorage.setItem(this.KEY,JSON.stringify(this.st))}catch(e){}},
   species(){const E=(this.st&&this.st.spEdit)||{};return SPECIES_SEED.map(x=>E[x.id]?{...x,...E[x.id]}:x)},   // 도감 관리에서 고친 내용을 기본 데이터 위에 덮어 씀
@@ -857,6 +883,11 @@ const Demo={
   items(){const E=this.st.itemEdit||{};return SHOP_SEED.map(x=>E[x.id]?{...x,...E[x.id]}:x)},
   unlocked(s,u){if(!u)return true;const v=+u.v||0;if(u.t==='stat')return(this.statValues(s)[u.k]||0)>=v;if(u.t==='books')return this.st.books.filter(b=>b.student_id===s&&b.status==='approved').length>=v;if(u.t==='stage')return Math.max(1,...this.st.monsters.filter(m=>m.student_id===s&&m.hatched).map(m=>m.stage))>=v;return true},
   xpWallet(s){const got=this.st.ledger.filter(l=>l.student_id===s).reduce((a,l)=>a+l.amount,0),used=(this.st.xpSpend||[]).filter(x=>x.student_id===s).reduce((a,x)=>a+x.amount,0);return Math.max(0,got-used)},
+  /* v2.30 보상 상점: 서버 mw_reward_* 와 같은 규칙 — 교환 포인트 = 받은 XP − 예전 XP 상점 사용 − 보상 상점 사용. 몬스터 XP·레벨·진화는 그대로 */
+  rwBal(s){return Math.max(0,this.xpWallet(s)-(this.st.rewardLedger||[]).filter(x=>x.student_id===s).reduce((a,x)=>a+x.amount,0))},
+  rwSumm(){const g=this.st.giftishow||{},has=k=>!!(g[k]&&String(g[k]).trim()),miss=[];if(!has('auth_key'))miss.push('인증키');if(!has('auth_token'))miss.push('토큰');if(!has('user_id'))miss.push('회원 ID');if(!has('callback_no'))miss.push('발신번호');
+    return{configured:has('auth_key')||has('auth_token'),is_enabled:!!g.is_enabled,complete:!miss.length,missing:miss}},
+  rwMask(v){return !v?'':String(v).length<=4?'••••':'••••'+String(v).slice(-4)},
   coinAdd(s,amt,reason,ref){if(!(amt>0))return;if(ref&&this.st.coins.some(c=>c.student_id===s&&c.ref===ref))return;this.st.coins.push({student_id:s,amount:amt,reason,ref,created_at:new Date().toISOString()})},
   coinRevoke(s,ref,reason){const c=this.st.coins.find(x=>x.student_id===s&&x.ref===ref&&x.amount>0);if(c&&!this.st.coins.some(x=>x.student_id===s&&x.ref===ref+':rv'))this.st.coins.push({student_id:s,amount:-c.amount,reason,ref:ref+':rv',created_at:new Date().toISOString()})},
   coinOnApprove(s,act,ref){const c=this.cCfg();this.coinAdd(s,c.activity,'활동 승인',ref);const i=this.streakInfo(s)[act];if(i){for(let k=1;k<=i.earned;k++)this.coinAdd(s,c.streak,'연속 '+i.days+'일 달성','st:'+act+':'+k);if(i.earned>0)this.gearGrant(s,'g_emblem')}},
@@ -1034,6 +1065,47 @@ const Demo={
     points_save(a){const p=this.stu();p.point_save=!!a.on;return p.point_save},
     points_of(a){const me=this.me();if(!me||!me.active||(me.role!=='teacher'&&a.student!==me.id))throw new Error('볼 수 없는 내역입니다.');const L=(this.st.points||[]).filter(x=>x.student_id===a.student).slice().reverse().slice(0,20);
       return{points:this.ptBal(a.student),log:L.map(x=>({amount:x.amount,kind:x.kind,note:x.note,at:x.created_at}))}},
+    // ---- v2.30 보상 상점 · 기프티쇼(서버 mw_reward_* · giftishow-send 와 같은 규칙) ----
+    reward_shop(){const p=this.stu(),it=this.st.rewardItems||[],od=this.st.rewardOrders||[];return{balance:this.rwBal(p.id),
+      items:it.filter(i=>i.is_active).slice().sort((a,b)=>(a.sort||0)-(b.sort||0)||String(a.created_at).localeCompare(String(b.created_at))).map(i=>({id:i.id,title:i.title,description:i.description,cost_points:i.cost_points,reward_type:i.reward_type,giftishow_goods_code:i.giftishow_goods_code,stock:i.stock,sort:i.sort})),
+      orders:od.filter(o=>o.student_id===p.id).slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,50).map(o=>({id:o.id,item_id:o.item_id,item_title:o.item_title,cost_points:o.cost_points,reward_type:o.reward_type,status:o.status,recipient_phone:o.recipient_phone,created_at:o.created_at,fulfilled_at:o.fulfilled_at}))}},
+    reward_admin(){this.T();return{can_manage:!!this.me().is_admin,giftishow:this.rwSumm(),
+      items:(this.st.rewardItems||[]).slice().sort((a,b)=>(a.sort||0)-(b.sort||0)||String(a.created_at).localeCompare(String(b.created_at))).map(i=>({...i})),
+      orders:(this.st.rewardOrders||[]).slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,200).map(o=>({...o}))}},
+    reward_item_save(a){this.T();const d=a.data||{},ok=['title','description','cost_points','reward_type','giftishow_goods_code','stock','is_active','sort'];if(Object.keys(d).some(k=>!ok.includes(k)))throw new Error('고칠 수 없는 항목이 있습니다.');
+      const L=this.st.rewardItems=this.st.rewardItems||[];let it=a.id?L.find(x=>x.id===a.id):null;if(a.id&&!it)throw new Error('보상 상품을 찾을 수 없습니다.');
+      const title=String('title' in d?d.title:(it?it.title:'')).trim();if(!(title.length>=1&&title.length<=40))throw new Error('보상 이름은 1~40자로 입력해 주세요.');const desc=String('description' in d?d.description:(it?it.description:'')).trim();if(desc.length>200)throw new Error('설명은 200자까지 입력할 수 있습니다.');
+      let cost='cost_points' in d?d.cost_points:(it?it.cost_points:0);if(!/^[0-9]{1,7}$/.test(String(cost)))throw new Error('필요 포인트는 0 이상의 숫자로 입력해 주세요.');cost=+cost;if(cost>1000000)throw new Error('필요 포인트는 1,000,000 이하로 입력해 주세요.');
+      const type='reward_type' in d?d.reward_type:(it?it.reward_type:'custom');if(!['custom','giftishow'].includes(type))throw new Error('보상 종류가 올바르지 않습니다.');
+      let code=String('giftishow_goods_code' in d?(d.giftishow_goods_code||''):(it?it.giftishow_goods_code||'':'')).trim();if(type==='giftishow'){if(!/^[A-Za-z0-9_-]{3,40}$/.test(code))throw new Error('기프티쇼 상품코드를 확인해 주세요. (영문·숫자 3~40자)')}else code=null;
+      let stock='stock' in d?d.stock:(it?it.stock:null);if(stock===''||stock===null||stock===undefined)stock=null;else{if(!/^[0-9]{1,6}$/.test(String(stock)))throw new Error('수량은 0 이상의 숫자로 입력하거나 비워 두세요.');stock=+stock}
+      const active='is_active' in d?d.is_active:(it?it.is_active:true);if(typeof active!=='boolean')throw new Error('판매 여부가 올바르지 않습니다.');
+      let sort='sort' in d?d.sort:(it?it.sort:0);if(!/^-?[0-9]{1,4}$/.test(String(sort)))throw new Error('정렬 값이 올바르지 않습니다.');sort=+sort;const now=new Date().toISOString();
+      if(!it){it={id:uuid(),academy_id:'demo',title,description:desc,cost_points:cost,reward_type:type,giftishow_goods_code:code,stock,is_active:active,seed_key:null,sort,created_by:this.uid,created_at:now,updated_at:now};L.push(it)}
+      else Object.assign(it,{title,description:desc,cost_points:cost,reward_type:type,giftishow_goods_code:code,stock,is_active:active,sort,updated_at:now});
+      return JSON.parse(JSON.stringify(it))},
+    reward_item_delete(a){this.T();const L=this.st.rewardItems=this.st.rewardItems||[],i=L.findIndex(x=>x.id===a.id);if(i<0)throw new Error('보상 상품을 찾을 수 없습니다.');L.splice(i,1);(this.st.rewardOrders||[]).forEach(o=>{if(o.item_id===a.id)o.item_id=null});return{ok:true,deleted:a.id}},
+    reward_seed_templates(){this.T();const L=this.st.rewardItems=this.st.rewardItems||[],now=new Date().toISOString(),T=[['tpl_hw_pass','숙제 1회 면제권','선생님께 보여 주면 숙제를 한 번 건너뛸 수 있어요.',10],['tpl_seat_pick','원하는 자리 선택권','다음 수업에서 앉고 싶은 자리를 내가 고를 수 있어요.',20],['tpl_vocab_hint','단어시험 힌트 1회','단어시험에서 선생님께 힌트를 한 번 받을 수 있어요.',30]];let n=0;
+      for(const[k,title,desc,sort]of T){if(L.some(x=>x.seed_key===k))continue;L.push({id:uuid(),academy_id:'demo',title,description:desc,cost_points:0,reward_type:'custom',giftishow_goods_code:null,stock:null,is_active:true,seed_key:k,sort,created_by:this.uid,created_at:now,updated_at:now});n++}return{ok:true,added:n}},
+    redeem_reward(a){const p=this.stu(),L=this.st.rewardItems=this.st.rewardItems||[],it=L.find(x=>x.id===a.item);if(!it||!it.is_active)throw new Error('지금은 교환할 수 없는 보상입니다.');if(it.stock!=null&&it.stock<=0)throw new Error('준비된 수량이 모두 떨어졌어요.');
+      const bal=this.rwBal(p.id);if(bal<it.cost_points)throw new Error(`교환 포인트가 부족해요. (${bal} / ${it.cost_points})`);let phone=String(a.phone||'').trim()||null;
+      if(it.reward_type==='giftishow'){if(!phone||!/^[0-9][0-9-]{8,19}$/.test(phone))throw new Error('기프티콘을 받을 휴대폰 번호를 정확히 입력해 주세요.');if(!it.giftishow_goods_code)throw new Error('이 상품에는 기프티쇼 상품코드가 없습니다. 원장님께 알려 주세요.')}else phone=null;
+      const now=new Date().toISOString(),o={id:uuid(),academy_id:'demo',student_id:p.id,student_name:p.display_name||p.login_id,item_id:it.id,item_title:it.title,cost_points:it.cost_points,reward_type:it.reward_type,recipient_phone:phone,status:'pending',giftishow_tr_id:null,error_message:null,created_at:now,updated_at:now,fulfilled_at:null};(this.st.rewardOrders=this.st.rewardOrders||[]).push(o);
+      if(it.cost_points>0)(this.st.rewardLedger=this.st.rewardLedger||[]).push({student_id:p.id,order_id:o.id,amount:it.cost_points,kind:'spend',note:it.title.slice(0,60)+' 교환',created_at:now});if(it.stock!=null)it.stock--;
+      return{ok:true,order_id:o.id,balance:this.rwBal(p.id),cost_points:it.cost_points,item_title:it.title,reward_type:it.reward_type,status:'pending'}},
+    update_reward_order(a){this.T();if(!['fulfilled','failed','cancelled'].includes(a.status))throw new Error('바꿀 수 없는 상태입니다.');const O=this.st.rewardOrders=this.st.rewardOrders||[],o=O.find(x=>x.id===a.order);if(!o)throw new Error('주문을 찾을 수 없습니다.');const now=new Date().toISOString();
+      if(a.status==='fulfilled'){if(!['pending','failed'].includes(o.status))throw new Error('이미 처리된 주문입니다.');o.status='fulfilled';o.fulfilled_at=now;o.updated_at=now;if(a.tr)o.giftishow_tr_id=String(a.tr).trim();o.error_message=null}
+      else if(a.status==='failed'){if(o.status!=='pending')throw new Error('대기 중인 주문만 실패로 바꿀 수 있습니다.');o.status='failed';o.error_message=String(a.error||'').slice(0,300);o.updated_at=now}
+      else{if(o.status==='cancelled')throw new Error('이미 취소된 주문입니다.');if(o.status==='fulfilled')throw new Error('지급 완료된 주문은 취소할 수 없습니다.');o.status='cancelled';o.updated_at=now;
+        if(o.cost_points>0&&!(this.st.rewardLedger||[]).some(x=>x.order_id===o.id&&x.kind==='refund'))(this.st.rewardLedger=this.st.rewardLedger||[]).push({student_id:o.student_id,order_id:o.id,amount:-o.cost_points,kind:'refund',note:o.item_title.slice(0,60)+' 취소 환불',created_at:now});
+        const it=(this.st.rewardItems||[]).find(x=>x.id===o.item_id);if(it&&it.stock!=null)it.stock++}
+      return{ok:true,order_id:o.id,status:a.status,balance:this.rwBal(o.student_id)}},
+    giftishow_get(){const me=this.me();if(!me||!me.is_admin)throw new Error('원장 계정에서만 기프티쇼 설정을 볼 수 있습니다.');const g=this.st.giftishow||{};return{...this.rwSumm(),has_auth_key:!!g.auth_key,has_auth_token:!!g.auth_token,auth_key_hint:this.rwMask(g.auth_key),auth_token_hint:this.rwMask(g.auth_token),user_id:g.user_id||'',callback_no:g.callback_no||'',updated_at:g.updated_at||null}},
+    giftishow_save(a){const me=this.me();if(!me||!me.is_admin)throw new Error('원장 계정에서만 기프티쇼 설정을 바꿀 수 있습니다.');const d=a.data||{},ok=['auth_key','auth_token','user_id','callback_no','is_enabled','clear_keys'];if(Object.keys(d).some(k=>!ok.includes(k)))throw new Error('저장할 수 없는 항목이 있습니다.');const g=this.st.giftishow||{};
+      const cl=!!d.clear_keys,key=String(d.auth_key||'').trim(),tok=String(d.auth_token||'').trim();if(key.length>200)throw new Error('인증키가 너무 깁니다.');if(tok.length>2000)throw new Error('토큰이 너무 깁니다.');if(String(d.user_id||'').length>60)throw new Error('회원 ID가 너무 깁니다.');
+      if('callback_no' in d&&String(d.callback_no||'').trim()!==''&&!/^[0-9+\- ]{6,20}$/.test(String(d.callback_no).trim()))throw new Error('발신번호는 숫자로 입력해 주세요. (예: 15886474)');if('is_enabled' in d&&typeof d.is_enabled!=='boolean')throw new Error('사용 여부가 올바르지 않습니다.');
+      this.st.giftishow={auth_key:cl?'':(key||g.auth_key||''),auth_token:cl?'':(tok||g.auth_token||''),user_id:'user_id' in d?String(d.user_id||'').trim():(g.user_id||''),callback_no:'callback_no' in d?String(d.callback_no||'').trim():(g.callback_no||''),is_enabled:'is_enabled' in d?!!d.is_enabled:!!g.is_enabled,updated_at:new Date().toISOString()};
+      return this.giftishow_get()},
     gear_fits(){return JSON.parse(JSON.stringify(this.st.fits||[]))},
     gear_fit_save(a){const me=this.me();if(!me||me.role!=='teacher'||!me.active||!me.is_admin)throw new Error('장비 위치는 본사 원장 계정에서만 맞출 수 있습니다.');if(!EQ_ID.has(a.item))throw new Error('없는 장비입니다.');
       if(!(a.species==='*'&&+a.stage===0)&&!(SPECIES_SEED.some(x=>x.id===a.species)&&[1,2,3].includes(+a.stage)))throw new Error('몬스터가 올바르지 않습니다.');const L=this.st.fits=(this.st.fits||[]).filter(f=>!(f.species_id===a.species&&f.stage===+a.stage&&f.item_id===a.item));
@@ -1133,6 +1205,10 @@ const Demo={
   summary(){const ws=weekStart().getTime(),d28=Date.now()-28*864e5;return this.st.profiles.filter(p=>p.role==='student').map(p=>{const L=this.st.ledger.filter(l=>l.student_id===p.id);
     return{student_id:p.id,week_xp:L.filter(l=>new Date(l.created_at)>=ws&&l.reason!=='체험용 초기값').reduce((s,l)=>s+l.amount,0),xp_28d:L.filter(l=>new Date(l.created_at)>=d28&&l.reason!=='체험용 초기값').reduce((s,l)=>s+l.amount,0),
       books:this.st.books.filter(b=>b.student_id===p.id&&b.status==='approved').length,pending:this.st.missions.filter(m=>m.student_id===p.id&&m.status==='requested').length+this.st.books.filter(b=>b.student_id===p.id&&b.status==='requested').length}})},
+  /* v2.30 체험 모드: 실제 발송 대신 성공한 것으로 처리(같은 규칙의 흉내) */
+  async giftishowSend(payload){const me=this.me();const p=payload||{};if(p.test){if(!me||!me.is_admin)throw new Error('테스트 발송은 원장 계정에서만 할 수 있습니다.');const miss=this.rwSumm().missing;if(miss.length)throw new Error('기프티쇼 설정이 필요합니다: '+miss.join(', '));return{ok:true,test:true,code:'0000',message:'체험 모드 · 테스트 발송 성공(실제 발송 안 됨)',giftishow_tr_id:'DEMO-TEST-'+uuid().slice(0,8),error:null}}
+    const o=(this.st.rewardOrders||[]).find(x=>x.id===p.order_id);if(!o)throw new Error('주문을 찾을 수 없습니다.');if(!['pending','failed'].includes(o.status))throw new Error('대기 중인 주문만 발송할 수 있습니다.');const g=this.rwSumm();if(!g.is_enabled)throw new Error('기프티쇼 연동이 꺼져 있습니다.');if(g.missing.length)throw new Error('기프티쇼 설정이 필요합니다: '+g.missing.join(', '));
+    const r=this.F.update_reward_order.call(this,{order:o.id,status:'fulfilled',tr:'DEMO-'+uuid().slice(0,8)});this.save();return{ok:true,order_id:o.id,status:'fulfilled',giftishow_tr_id:o.giftishow_tr_id,code:'0000',message:'체험 모드 · 발송 성공(실제 발송 안 됨)',error:null}},
   async load(){const me=this.me(),s=this.st,c=x=>JSON.parse(JSON.stringify(x));if(!me)return null;const base={me:c(me),academy:{code:'demo',name:'예시 학원',active:true,max_students:100,is_owner:true},species:c(this.species()),set:{...c(DEF_SET),...c(s.set)}};
     if(me.role==='teacher'){const t0=today();return{...base,profiles:c(s.profiles.filter(p=>p.role==='student'||p.id===me.id||me.is_admin)),monsters:c(s.monsters),missions:c(s.missions.filter(m=>['assigned','requested','rejected'].includes(m.status)||(m.decided_at&&ymd(m.decided_at)===t0))),
       ledger:c(s.ledger.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,300)),books:c(s.books.filter(b=>b.status==='requested')),badges:[],rewards:[],summary:this.summary()}}
@@ -1176,6 +1252,10 @@ const Sup={sb:null,
     const{error}=await b.upload(path,blob,{contentType:blob.type,cacheControl:'31536000'});if(error)throw new Error('이미지를 올리지 못했습니다. ('+error.message+')');return b.getPublicUrl(path).data.publicUrl};
     return{image_url:await up(full,''),thumb_url:await up(thumb,'t')}},
   async q(b){const{data,error}=await b;if(error)throw new Error(error.message);return data||[]},
+  /* v2.30 기프티쇼 발송 Edge Function(giftishow-send). 키는 함수(서버) 안에서만 쓰고 응답에 나오지 않습니다. */
+  async giftishowSend(payload){const{data,error}=await this.sb.functions.invoke('giftishow-send',{body:payload||{}});
+    if(error){let msg=error.message||'기프티쇼 발송 함수를 부르지 못했습니다.';try{const c=await error.context.json();if(c&&c.error)msg=c.error}catch(e){}throw new Error(msg)}
+    if(!data)throw new Error('기프티쇼 발송 함수 응답이 비어 있습니다.');return data},
   async load(){const uid=await this.session();if(!uid)return null;const sb=this.sb;
     const profiles=await this.q(sb.from('mw_profiles').select('*'));const me=profiles.find(p=>p.id===uid);if(!me)return{me:null};
     const T=me.role==='teacher'&&me.active,t0=new Date();t0.setHours(0,0,0,0);
@@ -1441,13 +1521,36 @@ function selfReportCard(t0){const acts=((W.set&&W.set.self_report_acts)||[]).fil
     return `<button class="ck" data-act="selfReport" data-a="${a}" ${s?'disabled':''}>${esc(ACT[a][1].replace(' 완료','').replace(' 통과',''))} <span class="num">${s||'+'+(W.set.activity_xp[a]??0)}</span></button>`}).join('')}<button class="ck" data-act="tab" data-t="books">책읽기 기록 →</button></div>
     <p class="tiny muted" style="margin-top:10px">활동마다 하루에 한 번 요청할 수 있습니다. 선생님이 확인하면 XP가 지급됩니다.</p></section>`}
 function dayXP(){const map={};for(const l of W.ledger){if(l.reason==='체험용 초기값')continue;const d=ymd(l.created_at);map[d]=(map[d]||0)+l.amount}return map}
+/* v2.30 보상 상점(학생): 교환 포인트 = 받은 XP − 상점 사용분. 서버 mw_reward_shop 과 같은 내용 */
+function viewRewards(){
+  const R=(W.rewards&&typeof W.rewards==='object')?W.rewards:{balance:0,items:[],orders:[]};
+  const bal=Math.max(0,Number(R.balance)||0),items=(R.items||[]).slice().sort((a,b)=>(a.sort||0)-(b.sort||0)),orders=R.orders||[];
+  const STL={pending:['대기중','wait'],fulfilled:['지급완료','ok'],failed:['발송 실패','no'],cancelled:['취소됨 · 환불','gray']};
+  const card=i=>{const g=i.reward_type==='giftishow',out=i.stock!=null&&i.stock<=0,short=bal<i.cost_points;
+    return `<div class="rw-item ${out?'off':''}" data-rw-item="${esc(i.id)}">
+      <div class="rw-t"><h4>${esc(i.title)}</h4><span class="rw-badge ${g?'giftishow':'custom'}">${g?'🎁 기프티콘':'🏫 자체 보상'}</span></div>
+      ${i.description?`<p>${esc(i.description)}</p>`:''}
+      <div class="rw-foot"><span class="rw-cost">${(i.cost_points||0)>0?(i.cost_points).toLocaleString()+' P':'0 P'}</span>
+        <span class="tiny muted">${i.stock!=null?(out?'수량 소진':'남은 수량 '+i.stock+'개'):'수량 제한 없음'}</span>
+        <button class="btn ${out||short?'':'p'} sm" data-act="rwOpen" data-id="${esc(i.id)}" ${out||short?'disabled':''}>${out?'수량 소진':short?'포인트 부족':'교환하기'}</button></div></div>`};
+  const ordersBox=orders.length?`<div class="rw-orders">${orders.map(o=>{const s=STL[o.status]||[o.status,'gray'];
+    return `<div class="rw-ord"><div class="t"><b>${esc(o.item_title)}</b><span class="tiny muted">${fmtD(o.created_at)} · ${(o.cost_points||0).toLocaleString()} P${o.reward_type==='giftishow'&&o.recipient_phone?' · '+esc(o.recipient_phone):''}${o.status==='fulfilled'&&o.fulfilled_at?' · 지급 '+fmtD(o.fulfilled_at):''}</span></div><span class="pill ${s[1]}">${s[0]}</span></div>`}).join('')}</div>`:'<div class="empty">아직 교환한 보상이 없어요.</div>';
+  return `<div class="stack">
+    <section class="card stack"><h3>🎁 보상 상점 <small>선생님이 준비한 보상</small></h3>
+      <div class="rw-hero"><div><div class="tiny muted">내 교환 포인트</div><span class="big num">${bal.toLocaleString()}</span> <span class="muted">P</span></div><button class="btn sm g" data-act="refreshRewards">새로고침</button></div>
+      <div class="rw-note">교환 포인트는 지금까지 받은 XP에서 상점에서 쓴 만큼을 뺀 잔액이에요. 포인트를 써도 몬스터의 레벨과 진화는 그대로 유지돼요.</div></section>
+    <section class="card stack"><h3>교환할 수 있는 보상 <small>${items.length}종</small></h3>
+      ${items.length?`<div class="rw-list">${items.map(card).join('')}</div>`:'<div class="empty">아직 등록된 보상이 없어요. 선생님이 보상을 준비하면 여기에 보여요.</div>'}</section>
+    <section class="card stack"><h3>내 교환 내역 <small>${orders.length}건</small></h3>${ordersBox}
+      <p class="tiny muted">기프티콘은 선생님이 확인한 뒤 발송해요. 지급이 끝나면 상태가 「지급완료」로 바뀝니다. 취소된 교환은 포인트가 돌아와요.</p></section></div>`;
+}
 function viewStudent(){
   const me=W.me,m=myActive();if(!m)return viewStarter();
   const sp=spOf(m.species_id),set=W.set,per=set.xp_per_level,mx=m.level>=set.max_level;
   const inl=mx?per:m.xp-(m.level-1)*per,pct=mx?100:Math.round(inl/per*100);
   const nextEvo=reqLv(sp,m.stage+1);
   const eggs=W.monsters.filter(x=>!x.hatched);
-  const tabs=[['home','Home'],['map','Map'],['house','My Room'],['dex','Monsters'],['books','Reading']];
+  const tabs=[['home','Home'],['map','Map'],['house','My Room'],['dex','Monsters'],['books','Reading'],['rewards','Rewards']];
   let main='';
   if(UI.tab==='home'){
     const t0=today(),isOpenM=x=>['assigned','requested','rejected'].includes(x.status)||(x.status==='approved'&&x.decided_at&&ymd(x.decided_at)===t0),allOpenM=W.missions.filter(isOpenM).sort((a,b)=>(a.status==='approved')-(b.status==='approved')),hwOpen=allOpenM.filter(isEplHw),open=allOpenM.filter(x=>!isEplHw(x));
@@ -1455,6 +1558,9 @@ function viewStudent(){
     let streak=0;for(let i=0;i<60;i++){const d=new Date();d.setDate(d.getDate()-i);if((dx[ymd(d)]||0)>0)streak++;else if(i>0)break}
     const nbooks=W.books.filter(b=>b.status==='approved').length,owned=new Set(W.badges.map(b=>b.badge_id));
     const SG=stg(),si=SG.indexOf(me.epl_stage);
+    const RWD=W.rewards,rwCard=RWD&&typeof RWD==='object'?`<section class="card"><h3>🎁 보상 상점 <small>교환 포인트 <b class="num">${Math.max(0,Number(RWD.balance)||0).toLocaleString()}</b> P</small></h3>
+      <p class="tiny muted">받은 XP에서 상점에서 쓴 만큼을 뺀 포인트예요. 써도 몬스터의 레벨과 진화는 그대로예요.</p>
+      <div class="row" style="margin-top:10px;justify-content:space-between;align-items:center"><span class="tiny">교환할 수 있는 보상 <b>${(RWD.items||[]).filter(i=>RWD.balance>=i.cost_points&&(i.stock==null||i.stock>0)).length}</b>개</span><button class="btn p sm" data-act="tab" data-t="rewards">보상 상점 열기 →</button></div></section>`:'';
     main=`<div class="grid g2"><div class="stack">
      <section class="hero"><div class="stars">${[[8,14],[22,60],[86,10],[92,48],[70,26],[14,36]].map(([x,y],i)=>`<i style="left:${x}%;top:${y}%;animation-delay:${i*.5}s"></i>`).join('')}</div>
       <div class="hero-top"><div><span class="pill">${esc(sp.animal)}</span></div><div class="lv"><small>LEVEL</small><b>${m.level}</b></div></div>
@@ -1472,6 +1578,7 @@ function viewStudent(){
       ${open.length?open.map(missionRow).join(''):'<div class="empty">아직 오늘 요청한 미션이 없습니다. 활동을 마쳤으면 위의 \'다 했어요\'에서 골라 주세요.</div>'}
       <p class="tiny muted" style="margin-top:10px">완료 요청 후 선생님이 확인하면 XP가 지급됩니다.</p></section>
     </div><div class="stack">
+     ${rwCard}
      ${statCard()}
      <section class="card"><h3>This Week <small>주간 목표 ${set.weekly_xp_goal} XP</small></h3>
       <div class="week">${days.map((d,i)=>`<div class="${d===t0?'today':''}"><em>${vals[i]||''}</em><i style="height:${Math.round(vals[i]/vmax*72)}px"></i>${'월화수목금토일'[i]}</div>`).join('')}</div>
@@ -1486,6 +1593,7 @@ function viewStudent(){
   }else if(UI.tab==='map'){main=UI.bt?viewBattle():UI.caveOn?viewCave():viewMap();
   }else if(UI.tab==='dex'){
     main=viewDex();
+  }else if(UI.tab==='rewards'){main=viewRewards();
   }else if(UI.tab==='books'){
     const ok=W.books.filter(b=>b.status==='approved'),n=ok.length,ms=set.reading_milestones.slice().sort((a,b)=>a.books-b.books),nx=ms.find(x=>x.books>n);
     const RW={egg:'새로운 몬스터 알',rare_egg:'희귀 몬스터 알',badge:'특별 배지'};
@@ -1561,9 +1669,51 @@ async function daBulk(files){const S=W.species,jobs={},skip=[];
   modal(`<h2>올리기 결과 <button class="btn sm g" data-act="close">닫기</button></h2><div class="stack"><div class="card"><div class="mi" style="border:0"><div class="t"><b>등록한 이미지</b></div><b class="num">${ok}장</b></div><div class="mi"><div class="t"><b>건너뛴 파일</b></div><b class="num">${skip.length}개</b></div></div>
     ${skip.length?`<div class="card"><h3>건너뛴 파일</h3>${skip.slice(0,40).map(x=>`<p class="tiny muted" style="margin:4px 0">${esc(x)}</p>`).join('')}</div>`:''}<button class="btn p" data-act="close">확인</button></div>`)}
 const students=()=>W.profiles.filter(p=>p.role==='student'&&p.active&&(!mineOn()||p.teacher_id===W.me.id)).sort((a,b)=>a.display_name.localeCompare(b.display_name,'ko'));
+/* v2.30 보상 상점 관리(선생님·원장): 상품 관리 · 주문/발송 관리 · 기프티쇼 비즈 연결 */
+async function loadRewardAdmin(){try{const r=await api.rpc('reward_admin');UI.rwAdmin=r||null;if(r&&r.can_manage){try{UI.rwGift=await api.rpc('giftishow_get')}catch(e){UI.rwGift=null}}else UI.rwGift=null}catch(e){UI.rwAdmin={error:e.message||'불러오지 못했습니다.',items:[],orders:[],can_manage:false,giftishow:{}};UI.rwGift=null;toast(e.message||'보상 상점을 불러오지 못했습니다.',true)}}
+function viewRewardAdmin(){
+  const R=UI.rwAdmin;if(!R)return '<div class="empty">불러오는 중…</div>';
+  if(R.error)return `<div class="card"><div class="empty">보상 상점을 불러오지 못했습니다.<br><span class="tiny muted">${esc(R.error)}</span></div></div>`;
+  const items=R.items||[],orders=R.orders||[],can=!!R.can_manage,ghs=R.giftishow||{},gh=UI.rwGift||{...ghs};
+  const flt=UI.rwFilter||'pending',fl=orders.filter(o=>flt==='all'||o.status===flt);
+  const STL={pending:['대기중','wait'],fulfilled:['지급완료','ok'],failed:['발송 실패','no'],cancelled:['취소됨','gray']},TYP={custom:'자체 보상',giftishow:'기프티콘'};
+  const gcnt=items.filter(i=>i.reward_type==='giftishow').length;
+  const ghPill=!ghs.complete?`<span class="pill wait">설정 필요${ghs.missing&&ghs.missing.length?' ('+ghs.missing.join(', ')+')':''}</span>`:ghs.is_enabled?`<span class="pill ok">연동 사용 중</span>`:`<span class="pill gray">설정 완료 · 사용 안 함</span>`;
+  return `<div class="stack">
+   <section class="card stack"><h3>상품 관리 <small>${items.length}종 · 자체 보상 ${items.length-gcnt} · 기프티콘 ${gcnt}</small></h3>
+     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn p sm" data-act="rwItemOpen">+ 상품 추가</button><button class="btn sm" data-act="rwSeed">추천 0원 보상 3종 불러오기</button></div>
+     ${items.length?`<div class="tw"><table><thead><tr><th>상품</th><th>종류</th><th class="r">필요 포인트</th><th class="r">수량</th><th>판매</th><th></th></tr></thead><tbody>${items.map(i=>`<tr><td><b>${esc(i.title)}</b>${i.description?`<br><span class="tiny muted">${esc(i.description)}</span>`:''}${i.giftishow_goods_code?`<br><span class="tiny muted">상품코드 ${esc(i.giftishow_goods_code)}</span>`:''}</td><td><span class="rw-badge ${i.reward_type==='giftishow'?'giftishow':'custom'}">${TYP[i.reward_type]||esc(i.reward_type)}</span></td><td class="r num">${(i.cost_points||0).toLocaleString()} P</td><td class="r num">${i.stock!=null?i.stock:'—'}</td><td>${i.is_active?'<span class="pill ok">판매</span>':'<span class="pill gray">중지</span>'}</td><td class="r"><button class="btn sm" data-act="rwItemOpen" data-id="${esc(i.id)}">수정</button> <button class="btn sm" data-act="rwToggleItem" data-id="${esc(i.id)}" data-v="${i.is_active?'1':'0'}">${i.is_active?'중지':'다시 판매'}</button> <button class="btn sm d" data-act="rwItemDel" data-id="${esc(i.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="rw-note">아직 보상 상품이 없습니다. <b>추천 0원 보상 3종 불러오기</b>로 바로 시작하거나 <b>+ 상품 추가</b>로 원하는 보상을 등록하세요. 0 P 자체 보상은 추가 비용이 없고, 기프티콘은 원장님이 연결한 기프티쇼 비즈 계정으로 발송돼요.</div>`}
+   </section>
+   <section class="card stack"><h3>주문·발송 관리 <small>대기 ${orders.filter(o=>o.status==='pending').length}건 · 전체 ${orders.length}건</small></h3>
+     <div class="row" style="gap:6px;flex-wrap:wrap">${[['pending','대기중'],['fulfilled','지급완료'],['all','전체']].map(([k,l])=>`<button class="ck ${flt===k?'on':''}" data-act="rwF" data-v="${k}">${l} ${k==='all'?orders.length:orders.filter(o=>o.status===k).length}</button>`).join('')}</div>
+     ${fl.length?`<div class="tw"><table><thead><tr><th>일시</th><th>학생</th><th>상품</th><th class="r">포인트</th><th>상태</th><th></th></tr></thead><tbody>${fl.map(o=>{const s=STL[o.status]||[o.status,'gray'];return `<tr><td class="num">${fmtD(o.created_at)}</td><td><b>${esc(o.student_name||stuName(o.student_id))}</b></td><td>${esc(o.item_title)} <span class="rw-badge ${o.reward_type==='giftishow'?'giftishow':'custom'}">${TYP[o.reward_type]||esc(o.reward_type)}</span>${o.reward_type==='giftishow'&&o.recipient_phone?`<br><span class="tiny muted">${esc(o.recipient_phone)}</span>`:''}${o.giftishow_tr_id?`<br><span class="tiny muted">거래 ${esc(o.giftishow_tr_id)}</span>`:''}${o.error_message?`<br><span class="tiny" style="color:var(--coral-deep)">${esc(o.error_message)}</span>`:''}</td><td class="r num">${(o.cost_points||0).toLocaleString()} P</td><td><span class="pill ${s[1]}">${s[0]}</span>${o.fulfilled_at?`<br><span class="tiny muted">${fmtD(o.fulfilled_at)}</span>`:''}</td><td class="r"><div class="row" style="gap:5px;justify-content:flex-end;flex-wrap:wrap">${['pending','failed'].includes(o.status)?`${o.reward_type==='giftishow'?`<button class="btn sm p" data-act="rwSend" data-id="${esc(o.id)}">${o.status==='failed'?'다시 발송':'기프티콘 발송'}</button>`:''}<button class="btn sm p" data-act="rwFulfill" data-id="${esc(o.id)}">지급 완료</button><button class="btn sm d" data-act="rwCancel" data-id="${esc(o.id)}">취소·환불</button>`:'<span class="tiny muted">—</span>'}</div></td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${flt==='pending'?'대기 중인 주문이 없습니다.':(flt==='fulfilled'?'지급 완료된 주문이 없습니다.':'아직 주문이 없습니다.')}</div>`}
+     <p class="tiny muted">학원에서 직접 나눔 준 보상은 [지급 완료]로, 잘못된 교환은 [취소·환불]로 포인트를 돌려줍니다. 지급 완료 후에는 취소할 수 없어요.</p>
+   </section>
+   <section class="card stack"><h3>기프티쇼 비즈 API 연결 <small>학원별 키 · 원장 전용</small></h3>
+     <div class="rw-stat">${ghPill}${gh.updated_at?`<span class="tiny muted">마지막 저장 ${fmtD(gh.updated_at)}</span>`:''}</div>
+     ${can&&UI.rwGift?`<div class="rw-gh">
+       <div class="mi"><div class="t"><span>API 인증키 (auth_key)</span></div><b class="hint">${gh.has_auth_key?esc(gh.auth_key_hint||'등록됨'):'<span class="muted tiny">없음</span>'}</b></div>
+       <div class="mi"><div class="t"><span>토큰 (auth_token)</span></div><b class="hint">${gh.has_auth_token?esc(gh.auth_token_hint||'등록됨'):'<span class="muted tiny">없음</span>'}</b></div>
+       <div class="mi"><div class="t"><span>회원 ID (user_id)</span></div><b>${gh.user_id?esc(gh.user_id):'<span class="muted tiny">없음</span>'}</b></div>
+       <div class="mi"><div class="t"><span>발신번호 (callback_no)</span></div><b>${gh.callback_no?esc(gh.callback_no):'<span class="muted tiny">없음</span>'}</b></div>
+     </div>`:''}
+     ${can?`<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn p sm" data-act="ghOpen">기프티쇼 연동 설정</button><button class="btn sm" data-act="ghTestOpen" ${ghs.complete?'':'disabled'}>테스트 발송</button></div>`:'<p class="tiny muted">원장 계정에서만 기프티쇼 연동을 설정할 수 있습니다.</p>'}
+     <p class="tiny muted">원장님이 자기 학원의 기프티쇼 비즈(biz.giftishow.com) 계정 키를 넣으면, 학생이 기프티콘을 교환했을 때 [기프티콘 발송]으로 바로 보낼 수 있어요. 키는 서버에만 저장되고 학생 화면에는 보이지 않아요.</p>
+   </section></div>`;
+}
+function rwItemModal(id){const i=id?((UI.rwAdmin&&UI.rwAdmin.items)||[]).find(x=>x.id===id):null;
+  modal(`<h2>${i?'보상 상품 수정':'보상 상품 추가'} <button class="btn sm g" data-act="close">닫기</button></h2><form class="stack" id="fRwItem" data-id="${i?esc(i.id):''}">
+   <label class="field">보상 종류<select id="rwType"><option value="custom" ${!i||i.reward_type==='custom'?'selected':''}>자체 보상 (학원에서 직접 주는 보상 · 추가 비용 없음)</option><option value="giftishow" ${i&&i.reward_type==='giftishow'?'selected':''}>기프티콘 (기프티쇼 비즈 상품)</option></select></label>
+   <label class="field">보상 이름<input id="rwTitle" maxlength="40" required value="${esc(i?i.title:'')}" placeholder="예: 숙제 1회 면제권"></label>
+   <label class="field">설명 (선택)<input id="rwDesc" maxlength="200" value="${esc(i?i.description:'')}" placeholder="학생 화면에 함께 보여요"></label>
+   <div class="row"><label class="field" style="flex:1">필요 포인트<input id="rwCost" type="number" min="0" max="1000000" step="1" value="${i?i.cost_points:0}" required></label><label class="field" style="flex:1">수량 (비우면 제한 없음)<input id="rwStock" type="number" min="0" max="999999" step="1" value="${i&&i.stock!=null?i.stock:''}" placeholder="제한 없음"></label></div>
+   <label class="field">기프티쇼 상품코드 <small class="tiny muted">기프티콘 상품일 때만 · 기프티쇼 비즈에서 발급받은 코드</small><input id="rwGoods" maxlength="40" value="${esc(i&&i.giftishow_goods_code?i.giftishow_goods_code:'')}" placeholder="예: 00DF00017"></label>
+   <label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="rwOn" ${!i||i.is_active?'checked':''}><span>학생 상점에 보여 주기(판매)</span></label>
+   <p class="tiny muted">필요 포인트 0은 0원 자체 보상입니다. 교환 포인트는 학생이 받은 XP에서 상점에서 쓴 만큼을 뺀 잔액이에요. 포인트를 써도 몬스터 레벨·진화는 그대로예요.</p>
+   <div class="row end"><button type="button" class="btn" data-act="close">취소</button><button class="btn p">${i?'저장':'추가'}</button></div></form>`)}
 function viewTeacher(){
   const stu=students(),sids=new Set(stu.map(p=>p.id)),pm=W.missions.filter(m=>m.status==='requested'&&sids.has(m.student_id)),pb=W.books.filter(b=>sids.has(b.student_id)),np=pm.length+pb.length,sum=Object.fromEntries(W.summary.map(s=>[s.student_id,s]));
-  const tabs=[['approve','승인',np],['weekly','주간 정산'],['students','학생'],['map','마을 지도'],['missions','미션 배정'],['words','단어장'],['ledger','XP 내역'],['settings','기준 설정']];
+  const tabs=[['approve','승인',np],['weekly','주간 정산'],['rewards','보상 상점',UI.rwAdmin?UI.rwAdmin.orders.filter(o=>o.status==='pending').length:0],['students','학생'],['map','마을 지도'],['missions','미션 배정'],['words','단어장'],['ledger','XP 내역'],['settings','기준 설정']];
   if(dexAdminOk())tabs.push(['dexadmin','도감 관리'],['items','아이템 관리']);
   let main='';
   if(UI.ttab==='approve'){
@@ -1609,6 +1759,7 @@ function viewTeacher(){
       <div><p class="tiny muted" style="margin-bottom:6px">③ 학생 <button type="button" class="btn sm g" data-act="qAll">전체 선택/해제</button></p><div class="chips">${stu.map(p=>`<button type="button" class="ck ${UI.qs.has(p.id)?'on':''}" data-act="qStu" data-id="${p.id}">${esc(p.display_name)}</button>`).join('')}</div></div>
       <button class="btn p" ${UI.qs.size?'':'disabled'}>${UI.qs.size}명에게 배정</button></form>
      <section class="card"><h3>진행 중인 미션 <small>${open.length}건</small></h3>${open.length?`<div class="tw"><table><thead><tr><th>학생</th><th>미션</th><th class="r">XP</th><th></th></tr></thead><tbody>${open.map(m=>`<tr><td><b>${esc(stuName(m.student_id))}</b></td><td>${isEplHw(m)?'<span class="pill">알림장 숙제</span> ':''}${esc(m.title||ACT[m.activity]?.[1])} ${m.status==='rejected'?'<span class="pill no">반려됨</span>':''}</td><td class="r num">${m.xp}</td><td class="r"><button class="btn sm p" data-act="approveOne" data-id="${m.id}">승인</button> <button class="btn sm d" data-act="cancelM" data-id="${m.id}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">진행 중인 미션이 없습니다.</div>'}</section></div>`;
+  }else if(UI.ttab==='rewards'){main=viewRewardAdmin();
   }else if(UI.ttab==='map'){main=viewMap();
   }else if(UI.ttab==='words'){main=viewWords(stu);
   }else if(UI.ttab==='items'){main=dexAdminOk()?viewItemsAdmin():'';
@@ -2158,7 +2309,8 @@ function viewHouse(){const H=UI.home,S=UI.shop,v=['home','friends','visit','duel
     ${cat==='gear'?`<div class="row" style="gap:6px;flex-wrap:wrap"><button class="ck ${!UI.gSlot?'on':''}" data-act="gSlotF" data-v="">전체</button>${Object.entries(SLOT).map(([k,[l,e]])=>`<button class="ck ${UI.gSlot===k?'on':''}" data-act="gSlotF" data-v="${k}">${e} ${l}</button>`).join('')}</div>`:''}
     <div class="shop">${cards||'<div class="empty">판매 중인 물건이 없어요.</div>'}</div><p class="tiny muted">⭐ 포인트 가격은 🪙 코인 가격의 ${PT_RATE}배예요. 장비는 대표 몬스터에게 입혀지고 전투력이 올라요. 🏆 전설 장비는 살 수 없고 실력이 오르면 받아요. 시즌 물건은 그 계절에만 팔고, 산 것은 계속 쓸 수 있어요.</p></div>`}
 async function refresh(){W=await api.load();if(W&&W.me)try{const L=await api.rpc('gear_fits')||[];W.fits={};for(const f of L)W.fits[f.species_id+'|'+f.stage+'|'+f.item_id]=f}catch(e){W.fits={}}if(W&&W.set)buildAct(W.set);if(W&&W.me&&W.me.role==='student'&&W.me.active){try{W.stats=await api.rpc('stats',{student:W.me.id})||{}}catch(e){W.stats={}}try{W.stones=await api.rpc('stones',{student:W.me.id})||{}}catch(e){W.stones={}}try{W.streaks=await api.rpc('streaks',{student:W.me.id})||{}}catch(e){W.streaks={}}try{W.power=await api.rpc('power',{student:W.me.id})}catch(e){W.power=null}W.duels=[];if(W.set.duel&&W.set.duel.on&&W.set.home_visit!==false)try{W.duels=await api.rpc('duels')||[]}catch(e){}
-    const pv=UI.stones;if(pv&&((W.stones.evo||0)>(pv.evo||0)||(W.stones.legend||0)>(pv.legend||0)))setTimeout(()=>toast('새 진화석을 얻었습니다. 진화할 수 있는지 확인해 보세요.'),300);UI.stones=W.stones}if(W&&W.me&&W.me.role==='teacher'&&W.me.active){try{W.teachers=await api.rpc('teacher_names')||[]}catch(e){W.teachers=[]}try{W.wordStatus=await api.rpc('word_status')||[]}catch(e){W.wordStatus=[]}}if(W&&W.me&&W.me.role==='teacher'&&W.me.active&&UI.ttab==='weekly')await loadWeekly();render()}
+    try{W.rewards=await api.rpc('reward_shop')||null}catch(e){W.rewards=null}   /* v2.30 보상 상점 — 마이그레이션 전이면 null → 화면에서 숨김 */
+    const pv=UI.stones;if(pv&&((W.stones.evo||0)>(pv.evo||0)||(W.stones.legend||0)>(pv.legend||0)))setTimeout(()=>toast('새 진화석을 얻었습니다. 진화할 수 있는지 확인해 보세요.'),300);UI.stones=W.stones}if(W&&W.me&&W.me.role==='teacher'&&W.me.active){try{W.teachers=await api.rpc('teacher_names')||[]}catch(e){W.teachers=[]}try{W.wordStatus=await api.rpc('word_status')||[]}catch(e){W.wordStatus=[]}}if(W&&W.me&&W.me.role==='teacher'&&W.me.active&&UI.ttab==='weekly')await loadWeekly();if(W&&W.me&&W.me.role==='teacher'&&W.me.active&&UI.ttab==='rewards')await loadRewardAdmin();render()}
 function render(){
   if(!W)return viewLogin(UI.loginMode);
   if(!W.me){$('#app').innerHTML=`<div class="login"><div class="card stack"><h3>계정 정보를 찾을 수 없습니다</h3><p class="muted">선생님께 계정 등록을 요청해 주세요.</p><button class="btn" data-act="logout">로그아웃</button></div></div>`;return}
@@ -2290,7 +2442,7 @@ const A={
       for(const k in D.files)URL.revokeObjectURL(D.files[k].url);UI.da=null;closeModal();await refresh();toast('저장했습니다. 학생 화면에 바로 반영됩니다.')}
     catch(e){toast(e.message||'저장하지 못했습니다. 다시 시도해 주세요.',true)}finally{document.body.classList.remove('busy')}},
   closeIfBg(d,el,e){if(e.target===el){closeModal();if(UI.welcome)UI.welcome=null}},close(){closeModal();if(UI.welcome)UI.welcome=null},
-  async logout(){await api.logout();W=null;UI.tab='home';UI.qs.clear();UI.selM.clear();UI.selB.clear();render()},
+  async logout(){await api.logout();W=null;UI.tab='home';UI.qs.clear();UI.selM.clear();UI.selB.clear();UI.rwAdmin=null;UI.rwGift=null;render()},
   async demoLogin(d){await api.login(d.id);await refresh()},
   demoReset(){Demo.seed();toast('예시 데이터를 처음 상태로 되돌렸습니다.');render()},
   loginMode(d){UI.loginMode=d.m;render()},
@@ -2306,7 +2458,7 @@ const A={
     if(r){UI.billPlan=null;closeModal()}},
   welcomeClose(){UI.welcome=null;closeModal()},
   openGuide(){const a=(W&&W.academy)||{};const u='guides/parents.html?name='+encodeURIComponent(a.name||'')+'&code='+encodeURIComponent(a.code||'')+'&url='+encodeURIComponent(location.origin+location.pathname);window.open(u,'_blank')},
-  async tab(d){UI.tab=d.t;UI.caveOn=false;UI.bt=null;UI.btFb=null;if(d.t==='house'){UI.hv='home';await Promise.all([loadHouse(),loadMap()])}if(d.t==='map')await loadMap();render();scrollTo(0,0)},async ttab(d){UI.ttab=d.t;if(d.t==='weekly')await loadWeekly();if(d.t==='map')await loadMap();if(d.t==='words')await loadWords();if(d.t==='items')await loadItemsAdmin();render()},
+  async tab(d){UI.tab=d.t;UI.caveOn=false;UI.bt=null;UI.btFb=null;if(d.t==='house'){UI.hv='home';await Promise.all([loadHouse(),loadMap()])}if(d.t==='map')await loadMap();if(d.t==='rewards'&&W&&W.me&&W.me.role==='student'){try{W.rewards=await api.rpc('reward_shop')||W.rewards}catch(e){}}render();scrollTo(0,0)},async ttab(d){UI.ttab=d.t;if(d.t==='weekly')await loadWeekly();if(d.t==='map')await loadMap();if(d.t==='words')await loadWords();if(d.t==='items')await loadItemsAdmin();if(d.t==='rewards')await loadRewardAdmin();render()},
   async wkMove(d){UI.wk=Math.min(0,UI.wk+Number(d.d));await loadWeekly();render()},
   settle(d){call('settle',{students:[d.id],start:ymd(wkStart()),done:d.v==='1'},d.v==='1'?'입력 완료로 표시했습니다.':'미입력으로 되돌렸습니다.')},
   settleAll(){const ids=UI.weekly.filter(r=>wkTarget(r)&&!r.done_at).map(r=>r.student_id);if(ids.length)call('settle',{students:ids,start:ymd(wkStart()),done:true},ids.length+'명을 입력 완료로 표시했습니다.')},
@@ -2356,7 +2508,45 @@ const A={
   async setTeacher(d){const v=$('#stTeacher').value||null;await call('set_teacher',{student:d.id,teacher:v},'담당 선생님을 바꿨습니다.')},
   async resetPw(d){if(await call('reset_password',{student:d.id,pw:$('#rpPw').value},'비밀번호를 재설정했습니다.'))$('#rpPw').value=''},
   async activate(d){if(await call('activate_student',{id:d.id,name:'',active:d.v==='1'},d.v==='1'?'계정을 활성화했습니다.':'계정을 비활성화했습니다.'))closeModal()},
-  newStudent(){modal(`<h2>학생 등록 <button class="btn sm g" data-act="close">닫기</button></h2><form class="stack" id="fNewStu"><label class="field">이름 (화면 표시용)<input id="nsName" maxlength="20" required></label><label class="field">아이디<input id="nsId" autocapitalize="none" pattern="[a-z0-9]{3,20}" placeholder="영문 소문자·숫자 3~20자" required></label>${DEMO?'':'<label class="field">초기 비밀번호<input id="nsPw" minlength="6" placeholder="6자 이상" required></label>'}<p class="tiny muted">이름과 아이디 외의 개인정보는 수집하지 않습니다. 실제 학생은 보호자 동의를 받은 뒤 등록해 주세요.</p><button class="btn p">등록</button></form>`)}
+  newStudent(){modal(`<h2>학생 등록 <button class="btn sm g" data-act="close">닫기</button></h2><form class="stack" id="fNewStu"><label class="field">이름 (화면 표시용)<input id="nsName" maxlength="20" required></label><label class="field">아이디<input id="nsId" autocapitalize="none" pattern="[a-z0-9]{3,20}" placeholder="영문 소문자·숫자 3~20자" required></label>${DEMO?'':'<label class="field">초기 비밀번호<input id="nsPw" minlength="6" placeholder="6자 이상" required></label>'}<p class="tiny muted">이름과 아이디 외의 개인정보는 수집하지 않습니다. 실제 학생은 보호자 동의를 받은 뒤 등록해 주세요.</p><button class="btn p">등록</button></form>`)} ,
+  async refreshRewards(){await refresh()},
+  /* ---- v2.30 보상 상점 · 기프티쇼(학생 교환 · 선생님 관리 · 원장 설정) ---- */
+  rwOpen(d){const it=((W.rewards&&W.rewards.items)||[]).find(x=>x.id===d.id);if(!it)return;const bal=Math.max(0,Number(W.rewards.balance)||0),g=it.reward_type==='giftishow';
+    const saved=(()=>{try{return localStorage.getItem('mw_rw_phone')||''}catch(e){return ''}})();
+    modal(`<h2>${esc(it.title)} <button class="btn sm g" data-act="close">닫기</button></h2><div class="stack">
+      ${it.description?`<p class="muted">${esc(it.description)}</p>`:''}
+      <div class="card"><div class="mi"><div class="t"><b>필요 포인트</b></div><span class="num">${(it.cost_points||0).toLocaleString()} P</span></div><div class="mi"><div class="t"><b>교환 후 잔액</b></div><span class="num">${(bal-(it.cost_points||0)).toLocaleString()} P</span></div></div>
+      ${g?`<label class="field">기프티콘 받을 휴대폰 번호<input id="rwPhone" type="tel" inputmode="numeric" maxlength="20" placeholder="010-1234-5678" value="${esc(saved)}"></label><p class="tiny muted">선생님이 확인한 뒤 이 번호로 기프티콘을 발송해요. 번호를 정확히 입력해 주세요.</p>`:`<p class="tiny muted">교환한 보상은 선생님께 보여 주세요. 선생님이 확인하면 [지급 완료]로 바뀝니다.</p>`}
+      ${it.stock!=null?`<p class="tiny muted">남은 수량 ${it.stock}개</p>`:''}
+      <div class="row end"><button class="btn" data-act="close">취소</button><button class="btn p" data-act="rwDo" data-id="${esc(it.id)}" data-g="${g?'1':'0'}">교환하기</button></div></div>`)} ,
+  async rwDo(d){const it=((W.rewards&&W.rewards.items)||[]).find(x=>x.id===d.id);if(!it)return;const g=d.g==='1',phone=g?(($('#rwPhone')||{}).value||'').trim():null;
+    if(g&&!/^[0-9][0-9-]{8,19}$/.test(phone||''))return toast('휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)',true);
+    const r=await call('redeem_reward',{item:d.id,phone},g?`「${it.title}」 교환 완료 · ${(it.cost_points||0).toLocaleString()} P가 차감됐어요. 선생님이 확인 후 발송해요.`:`「${it.title}」 교환 완료 · ${(it.cost_points||0).toLocaleString()} P가 차감됐어요.`);
+    if(r){if(g){try{localStorage.setItem('mw_rw_phone',phone)}catch(e){}}beep('ok');closeModal();render()}},
+  rwF(d){UI.rwFilter=d.v;render()},rwItemOpen(d){rwItemModal(d&&d.id||null)},
+  async rwToggleItem(d){await call('reward_item_save',{id:d.id,data:{is_active:d.v!=='1'}},d.v==='1'?'판매를 중지했습니다.':'다시 판매를 시작했습니다.');await loadRewardAdmin();render()},
+  rwItemDel(d){const i=((UI.rwAdmin&&UI.rwAdmin.items)||[]).find(x=>x.id===d.id);if(!i)return;modal(`<h2>보상 삭제 <button class="btn sm g" data-act="close">닫기</button></h2><div class="stack"><p>「${esc(i.title)}」 상품을 삭제할까요? 이미 교환된 주문은 그대로 남습니다.</p><div class="row end"><button class="btn" data-act="close">취소</button><button class="btn d" data-act="rwItemDelDo" data-id="${esc(d.id)}">삭제</button></div></div>`)},
+  async rwItemDelDo(d){closeModal();const r=await call('reward_item_delete',{id:d.id},'보상을 삭제했습니다.');if(r){await loadRewardAdmin();render()}},
+  async rwSeed(){const r=await call('reward_seed_templates',{},r=>r&&r.added?`추천 0원 보상 ${r.added}종을 불러왔습니다.`:'이미 추천 보상이 모두 있습니다.');if(r){await loadRewardAdmin();render()}},
+  async rwFulfill(d){const r=await call('update_reward_order',{order:d.id,status:'fulfilled'},'지급 완료로 처리했습니다.');if(r){await loadRewardAdmin();render()}},
+  rwCancel(d){const o=((UI.rwAdmin&&UI.rwAdmin.orders)||[]).find(x=>x.id===d.id);if(!o)return;modal(`<h2>취소 및 포인트 환불 <button class="btn sm g" data-act="close">닫기</button></h2><div class="stack"><p>「${esc(o.student_name||'')} · ${esc(o.item_title)}」 주문을 취소할까요?</p><p class="muted">교환 포인트 <b>${(o.cost_points||0).toLocaleString()} P</b>가 학생에게 돌아가고${o.item_id?' 수량도 복구됩니다':''}. 되돌릴 수 없습니다.</p><div class="row end"><button class="btn" data-act="close">닫기</button><button class="btn d" data-act="rwCancelDo" data-id="${esc(d.id)}">취소·환불</button></div></div>`)},
+  async rwCancelDo(d){closeModal();const r=await call('update_reward_order',{order:d.id,status:'cancelled'},'주문을 취소하고 포인트를 돌려줬습니다.');if(r){await loadRewardAdmin();render()}},
+  async rwSend(d){document.body.classList.add('busy');try{const r=await api.giftishowSend({order_id:d.id});if(r&&r.ok){beep('ok');toast('기프티콘을 발송했습니다.'+(r.giftishow_tr_id?' ('+r.giftishow_tr_id+')':''))}else toast((r&&r.error)||'기프티콘 발송에 실패했습니다.',true)}catch(e){toast(e.message||'기프티콘 발송에 실패했습니다.',true)}finally{document.body.classList.remove('busy');await loadRewardAdmin();render()}},
+  ghOpen(){const g=UI.rwGift||{};modal(`<h2>기프티쇼 비즈 API 연결 <button class="btn sm g" data-act="close">닫기</button></h2><form class="stack" id="fGh">
+    <div class="rw-note">기프티쇼 비즈(biz.giftishow.com)에서 발급받은 API 인증키 · 토큰 · 회원 ID · 발신번호를 넣어 주세요. 저장한 키는 다시 보여 주지 않고 끝 4자리만 표시해요.</div>
+    <label class="field">API 인증키 (auth_key)<input id="ghKey" maxlength="200" autocomplete="off" placeholder="${g.has_auth_key?esc((g.auth_key_hint||'저장됨')+' 저장됨 · 바꿀 때만 입력'):'인증키'}"></label>
+    <label class="field">토큰 (auth_token)<input id="ghTok" maxlength="2000" autocomplete="off" placeholder="${g.has_auth_token?esc((g.auth_token_hint||'저장됨')+' 저장됨 · 바꿀 때만 입력'):'토큰'}"></label>
+    <div class="row"><label class="field" style="flex:1">회원 ID (user_id)<input id="ghUser" maxlength="60" value="${esc(g.user_id||'')}"></label><label class="field" style="flex:1">발신번호 (callback_no)<input id="ghCb" maxlength="20" value="${esc(g.callback_no||'')}" placeholder="예: 15886474"></label></div>
+    <label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="ghOn" ${g.is_enabled?'checked':''}><span>기프티콘 발송 사용 (켜면 학생이 교환한 기프티콘을 이 화면에서 보낼 수 있어요)</span></label>
+    <div class="row end"><button type="button" class="btn g" data-act="ghClear">저장된 키 지우기</button><button type="button" class="btn" data-act="close">취소</button><button class="btn p">저장</button></div></form>`)},
+  ghClear(){modal(`<h2>저장된 키 지우기 <button class="btn sm g" data-act="close">닫기</button></h2><div class="stack"><p>저장된 인증키와 토큰을 지울까요? 지우면 기프티콘 발송이 멈춥니다.</p><div class="row end"><button class="btn" data-act="close">취소</button><button class="btn d" data-act="ghClearDo">지우기</button></div></div>`)},
+  async ghClearDo(){closeModal();const r=await call('giftishow_save',{data:{clear_keys:true}},'저장된 키를 지웠습니다.');if(r){UI.rwGift=r;await loadRewardAdmin();render()}},
+  ghTestOpen(){const def=((UI.rwAdmin&&UI.rwAdmin.items)||[]).find(i=>i.reward_type==='giftishow'&&i.giftishow_goods_code);modal(`<h2>기프티쇼 테스트 발송 <button class="btn sm g" data-act="close">닫기</button></h2><form class="stack" id="fGhTest">
+    <div class="rw-note">테스트 발송은 <b>실제로 문자가 발송되고</b> 기프티쇼 예치금이 차감돼요. 학생 주문 · 포인트와는 상관없어요.</div>
+    <label class="field">받을 휴대폰 번호<input id="gtPhone" type="tel" inputmode="numeric" maxlength="20" placeholder="010-1234-5678" required></label>
+    <label class="field">기프티쇼 상품코드<input id="gtGoods" maxlength="40" value="${esc(def?def.giftishow_goods_code:'')}" placeholder="예: 00DF00017" required></label>
+    <div id="gtRes" class="tiny muted"></div>
+    <div class="row end"><button type="button" class="btn" data-act="close">닫기</button><button class="btn p">테스트 발송</button></div></form>`)},
 };
 function keep(fn){const v={t:$('#aTitle')?.value,x:$('#aXp')?.value,d:$('#aDue')?.value};fn();if($('#aTitle')){$('#aTitle').value=v.t??'';if(v.x)$('#aXp').value=v.x;if(v.d)$('#aDue').value=v.d}}
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[role="button"][data-act]')){e.preventDefault();e.target.click()}});
@@ -2401,6 +2591,13 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
     else if(id==='fRevoke'){const why=$('#rvWhy').value.trim(),d=f.dataset;closeModal();const ok=d.m?await call('revoke_mission',{id:d.m,reason:why},'지급을 취소했습니다.'):await call('revoke_book',{id:d.b,reason:why},'독서 실적을 취소했습니다.');if(ok){(W.ledgerRevoked=W.ledgerRevoked||new Set()).add(d.m||d.b);render()}}
     else if(id==='fAddBook'){const sid=f.dataset.id;if(await call('add_book',{student:sid,title:$('#abTitle').value,comp:null},'독서 실적을 등록했습니다.'))openStudent(sid)}
     else if(id==='fAdjust'){const sid=f.dataset.id;if(await call('adjust_xp',{student:sid,amount:Math.round(Number($('#adAmt').value)),reason:$('#adWhy').value},'XP를 정정했습니다.'))openStudent(sid)}
+    else if(id==='fRwItem'){const v=x=>($('#'+x)||{}).value||'';const data={title:v('rwTitle').trim(),description:v('rwDesc').trim(),cost_points:v('rwCost').trim(),reward_type:v('rwType'),giftishow_goods_code:v('rwGoods').trim(),stock:v('rwStock').trim(),is_active:!!($('#rwOn')||{}).checked};
+      const r=await call('reward_item_save',{id:f.dataset.id||null,data},f.dataset.id?'보상 상품을 수정했습니다.':'보상 상품을 추가했습니다.');if(r){closeModal();await loadRewardAdmin();render()}}
+    else if(id==='fGh'){const v=x=>($('#'+x)||{}).value||'';const data={user_id:v('ghUser').trim(),callback_no:v('ghCb').trim(),is_enabled:!!($('#ghOn')||{}).checked};const key=v('ghKey').trim(),tok=v('ghTok').trim();if(key)data.auth_key=key;if(tok)data.auth_token=tok;
+      const r=await call('giftishow_save',{data},'기프티쇼 설정을 저장했습니다.');if(r){UI.rwGift=r;closeModal();await loadRewardAdmin();render()}}
+    else if(id==='fGhTest'){const v=x=>($('#'+x)||{}).value||'',resEl=$('#gtRes');document.body.classList.add('busy');if(resEl){resEl.style.color='';resEl.className='tiny muted';resEl.textContent='발송 중…'}
+      try{const r=await api.giftishowSend({test:true,phone:v('gtPhone').trim(),goods_code:v('gtGoods').trim()});if(resEl){resEl.style.color=(r&&r.ok)?'var(--mint-deep)':'var(--coral-deep)';resEl.textContent=(r&&r.ok?'테스트 발송 성공 · ':'테스트 발송 실패 · ')+(((r&&(r.message||r.error))||'')+(r&&r.code?' (code '+r.code+')':'')||'')}toast(r&&r.ok?'테스트 발송에 성공했습니다.':'테스트 발송에 실패했습니다.',!(r&&r.ok))}
+      catch(err){if(resEl){resEl.style.color='var(--coral-deep)';resEl.textContent=err.message||'테스트 발송에 실패했습니다.'}toast(err.message||'테스트 발송에 실패했습니다.',true)}finally{document.body.classList.remove('busy')}}
     else if(id==='fNewStu'){document.body.classList.add('busy');await api.createStudent($('#nsId').value.trim().toLowerCase(),DEMO?'':$('#nsPw').value,$('#nsName').value.trim());closeModal();await refresh();toast('학생을 등록했습니다. 아이디와 초기 비밀번호를 학생에게 알려 주세요.')}
   }catch(err){toast(err.message||'처리하지 못했습니다.',true)}finally{document.body.classList.remove('busy')}});
 // 취소된 지급 표시용: 원장(ledger)에서 revoke 행이 있는 건은 취소 버튼을 숨김

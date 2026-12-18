@@ -30,3 +30,4 @@
 
 - 방 테마 그림: assets/themes/<id>.webp(1448×1086, 4:3)·카드용 assets/themes/thumb/<id>.webp(480). index.html THEME_ART 에 ID를 적으면 기본 그림으로 쓰임. 원장이 아이템 관리에서 올린 image_url 이 있으면 그것이 우선. t_star·t_space 는 그림 없음(칸 배치 방). 그림 방은 몬스터가 앞쪽 러그 영역(RM_ART)만 걸어 다니고, 그림 위 파티클 효과는 끔.
 - v2.28 방 테마 30종 추가(THEME_NEW, schema v2.28). THEME_NEW_ID 테마는 그림(THEME_ART 또는 image_url)이 있을 때만 학생 상점에 보임. 프롬프트: ~/Downloads/MONSTER WORLD 새 방 테마 30종 프롬프트.txt
+- **보상 상점(자체 보상·기프티쇼)**: `supabase/migration_gifticon_shop.sql` + Edge Function `supabase/functions/giftishow-send/index.ts`. 교환 포인트(`mw_reward_balance`) = 받은 XP − `mw_xp_spend` − `mw_reward_ledger` (0 미만 없음). 교환해도 몬스터 XP·레벨·진화와 ⭐ 칭찬 포인트(`mw_points`)는 그대로다. 기프티쇼 키(`mw_academy_giftishow_settings`)는 정책 없음 = RPC(`mw_giftishow_get/save`, 원장 전용)로만, 화면에는 끝 4자리만. 화면의 `W.rewards`/`UI.rwAdmin` 은 마이그레이션 전이면 null 로 남아 보상 상점이 숨는다. 변경 시 `Demo.F.reward_*` 와 서버 함수 규칙을 함께 고친다.

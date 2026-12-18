@@ -70,3 +70,43 @@ EPL OS 를 몬스터월드 허브(Supabase 프로젝트 하나)에 얹어 **원�
 
 - 본문 상한: `os_push` / `os_snapshot_save` 12 MB.
 - 확인: `select * from os_state; select * from os_snapshot order by day desc limit 3;`
+
+---
+
+# supabase/migration_gifticon_shop.sql — 보상 상점(Reward & Gifticon Shop) · Phase 1
+
+학원 원장님이 **추가 비용 없이 자체 보상(0 P: 숙제 면제권·자리 선택권 등)** 을 등록하거나
+**자기 학원의 KT 기프티쇼 비즈 API 키**를 연결해 학생에게 기프티콘을 보낼 수 있는 보상 상점입니다.
+`schema.sql` → `migration_saas_v1.sql` → (`os_allinone.sql`) 을 적용한 뒤, 이 파일 전체를 SQL Editor 에서 한 번 실행하세요(여러 번 실행해도 안전).
+
+| 구분 | 내용 |
+|---|---|
+| 테이블 | `mw_reward_items` (학원별 보상 상품) · `mw_reward_orders` (교환·발송 기록) · `mw_reward_ledger` (교환 포인트 원장 +사용/−환불) · `mw_academy_giftishow_settings` (학원별 기프티쇼 키 · 정책 없음 = RPC 로만) |
+| RPC(학생) | `mw_reward_shop()` `mw_redeem_reward(p_item, p_phone)` |
+| RPC(선생님) | `mw_reward_admin()` `mw_reward_item_save(p_id, p_data)` `mw_reward_item_delete(p_id)` `mw_reward_seed_templates()` `mw_update_reward_order(p_order, p_status, p_tr, p_error)` |
+| RPC(원장) | `mw_giftishow_get()` `mw_giftishow_save(p_data)` — 키는 끝 4자리 힌트만 내려보내고 원문은 서버에만 보관 |
+| RLS | `mw_reward_items`·`mw_reward_orders` 는 내 학원/자기 주문만 select(쓰기 정책 없음). `mw_reward_ledger`·`mw_academy_giftishow_settings` 는 정책 없음 (RPC 로만) |
+| Edge Function | `supabase/functions/giftishow-send/index.ts` — 기프티쇼 비즈 `https://bizapi.giftishow.com/bizApi/send` (`application/x-www-form-urlencoded`) 호출 |
+
+## 교환 포인트 규칙
+
+- **교환 포인트 = (mw_ledger 합계 − mw_xp_spend 합계) − mw_reward_ledger 합계** (0 아래로 내려가지 않음) = 받은 XP 중 아직 상점에서 쓰지 않은 몫.
+- 학생이 교환해도 `mw_monsters.xp`·`mw_ledger`·`mw_points`(⭐ 칭찬 포인트)는 그대로 → **몬스터 레벨·진화, 주간 칭찬모아 정산에 영향 없음**.
+- 원장이 [취소·환불] 하면 환불 행(−)이 남아 포인트가 돌아오고 수량(stock)도 복구됩니다. 지급 완료된 주문은 취소할 수 없습니다.
+
+## 적용 순서
+
+1. Supabase → SQL Editor → `migration_gifticon_shop.sql` 전체 붙여넣고 Run
+2. Edge Function 배포: `supabase functions deploy giftishow-send --project-ref <ref>`
+3. (선택) `supabase secrets set GIFTISHOW_API_CODE=0204 GIFTISHOW_DEV_YN=N GIFTISHOW_GUBUN=I`
+4. `index.html` 배포(main 머지 후) — 마이그레이션 전에는 학생·선생님 화면의 보상 상점이 자동으로 숨겨집니다.
+
+## 확인
+
+```sql
+select table_name from information_schema.tables where table_name like 'mw_reward%' or table_name = 'mw_academy_giftishow_settings';
+select code, (select count(*) from mw_reward_items i where i.academy_id = a.id) items from mw_academies a order by created_at;
+-- 원장 세션
+select * from mw_giftishow_get();       -- 키 원문 없이 힌트만
+select * from mw_reward_admin();
+```
