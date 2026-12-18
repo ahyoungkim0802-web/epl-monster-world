@@ -34,10 +34,9 @@ const BILLING = {
   contact: '',                      // 문의 채널(카톡·메일·전화)
   bank: '', holder: '', account: '', // 입금 계좌
   // 카드·간편결제는 리틀리(litt.ly/eplenglish) 상품 페이지로 연결합니다. (금액은 부가세 포함)
+  // 단일 요금제: 오픈 특가 월 19,000원 · 학생 200명까지 · 전 기능 · 부가세 포함
   plans: {
-    light:    { name: '라이트',   cap: 50,  price: 39000,  card: 'https://litt.ly/eplenglish/sale/iGTDK4Z' },
-    standard: { name: '스탠다드', cap: 100, price: 69000,  card: 'https://litt.ly/eplenglish/sale/WdJa7ld' },
-    pro:      { name: '프로',     cap: 200, price: 109000, card: 'https://litt.ly/eplenglish/sale/Na8FkJL' }
+    standard: { name: '오픈 특가', cap: 200, price: 19000, vatIncluded: true, card: 'https://litt.ly/eplenglish/sale/WdJa7ld' }
   }
 };
 </script>
@@ -454,6 +453,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--lav-deep)}
 .billbar b{font-family:var(--display);font-variant-numeric:tabular-nums;font-size:14px}
 .billbar .btn{margin-left:auto}
 .plans{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+.plans.one{grid-template-columns:1fr}
 @media(max-width:520px){.plans{grid-template-columns:1fr}}
 .plan{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;text-align:left;font:inherit;display:grid;gap:1px}
 .plan.on{border-color:var(--lav-deep);box-shadow:0 0 0 2px #B8A7E855}
@@ -1223,7 +1223,7 @@ function viewLogin(mode){
      <button class="btn p">로그인</button><button type="button" class="btn sm g" data-act="loginMode" data-m="teacher">선생님 계정 만들기</button>
      <p class="tiny muted">학생 계정은 선생님이 만들어 드립니다. 비밀번호를 잊었다면 선생님께 말씀해 주세요.</p></form>
      <div class="ownerbox"><div class="t">🏫 학원을 아직 안 만드셨나요?</div>
-       <p>다른 학원도 쓸 수 있습니다. 5분이면 학원이 열리고, 14일 동안 학생 10명까지 무료입니다. 카드 등록은 받지 않습니다.</p>
+       <p>다른 학원도 쓸 수 있습니다. 5분이면 학원이 열리고, 14일 동안 학생 10명까지 무료입니다. 카드 등록은 받지 않습니다. 체험 뒤에는 월 19,000원 오픈 특가 단일 요금제(학생 200명까지 · 전 기능 · 부가세 포함)입니다.</p>
        <button type="button" class="btn p" data-act="loginMode" data-m="open">학원 무료 체험 시작하기 (14일 · 학생 10명)</button></div>`}
   $('#app').innerHTML=`${demoBar()}<div class="login"><div class="logo">${trio}<h1>MONSTER WORLD</h1><p>READ. BUILD. EVOLVE.</p></div>${body}</div>`;
 }
@@ -1299,7 +1299,7 @@ function billRow(){
   const st=i.status==='trial'?`무료체험 ${i.trial_days_left==null?'D-14':'D-'+i.trial_days_left}`
     :i.status==='grace'?`유예 ${i.grace_days_left==null?7:i.grace_days_left}일 남음`
     :i.status==='suspended'?'이용 중지':'이용 중';
-  const P=BILLING.plans[i.plan];
+  const P=BILLING.plans[i.plan]||(i.plan==='trial'?null:BILLING.plans.standard);
   return `<div class="mi"><div class="t"><span>이용 요금제</span></div><b>${P?esc(P.name)+' · ':''}${st}${i.plan==='trial'?'':' · 학생 '+i.max_students+'명'}</b></div>`;
 }
 function billPick(){
@@ -1307,25 +1307,27 @@ function billPick(){
   return (UI.billPlan&&BILLING.plans[UI.billPlan])?UI.billPlan
     :(BILLING.plans[i.requested_plan]?i.requested_plan:(BILLING.plans[i.plan]?i.plan:'standard'));
 }
+function billTotal(P){return P.vatIncluded?P.price:P.price+Math.round(P.price*0.1)}
+function billPriceText(P){return P.vatIncluded?`월 ${P.price.toLocaleString()}원 (부가세 포함)`:`월 ${P.price.toLocaleString()}원 + 부가세 ${Math.round(P.price*0.1).toLocaleString()}원 = ${billTotal(P).toLocaleString()}원`}
 function billModal(sel){
   const i=billInfo()||{};const plan=(sel&&BILLING.plans[sel])?sel:billPick();const P=BILLING.plans[plan];
-  const vat=Math.round(P.price*0.1),a=(W&&W.academy)||{},admin=!!(W.me&&W.me.is_admin),n=i.students==null?'—':i.students;
+  const total=billTotal(P),a=(W&&W.academy)||{},admin=!!(W.me&&W.me.is_admin),n=i.students==null?'—':i.students;
   const state=i.status==='trial'?`무료체험 ${i.trial_days_left==null?'D-14':'D-'+i.trial_days_left} · ${n}/${i.trial_student_cap}명`
     :i.status==='grace'?`무료체험/이용 기간 종료 · 유예 ${i.grace_days_left==null?7:i.grace_days_left}일 남음`
     :i.status==='suspended'?'이용 중지':'이용 중';
   modal(`<h2>요금제 · 결제 안내 <button class="btn sm g" data-act="close">닫기</button></h2><div class="stack">
     <div class="kv"><div><span>학원</span><b>${esc(a.name||'')} (${esc(a.code||'')})</b></div><div><span>지금 상태</span><b>${state}</b></div></div>
-    <div><p class="tiny muted" style="margin-bottom:6px">요금제를 고르면 원생 수 한도가 함께 올라갑니다.</p>
-      <div class="plans">${Object.entries(BILLING.plans).map(([k,v])=>`<button class="plan ${k===plan?'on':''}" data-act="billPlan" data-p="${k}"><b>${v.name}</b><span class="p">₩${v.price.toLocaleString()}</span><span>학생 ${v.cap}명 · 월</span></button>`).join('')}</div></div>
+    <div><p class="tiny muted" style="margin-bottom:6px">오픈 특가 단일 요금제 — 학생 ${P.cap}명까지 · 전 기능 · 부가세 포함</p>
+      <div class="plans one"><div class="plan on"><b>${esc(P.name)} 단일 요금제</b><span class="p">₩${P.price.toLocaleString()}</span><span>학생 ${P.cap}명까지 · 전 기능 · 부가세 포함 · 월</span></div></div></div>
     <div class="cardpay">
       <div class="cphead">
-        <div><span class="tiny muted">카드·간편결제 · 부가세 포함</span><div class="amt num">${(P.price+vat).toLocaleString()}원</div><span class="tiny muted">${P.name} · 학생 ${P.cap}명 · 1개월</span></div>
+        <div><span class="tiny muted">카드·간편결제 · 부가세 포함</span><div class="amt num">${total.toLocaleString()}원</div><span class="tiny muted">몬스터월드 1개월 이용권 · 학생 ${P.cap}명까지 · 전 기능</span></div>
         ${P.card?`<a class="btn p cpbtn" id="billCardBtn" data-act="billCard" data-p="${plan}" href="${esc(P.card)}" target="_blank" rel="noopener">💳 카드·간편결제 (리틀리)</a>`:`<span class="pill gray">카드결제 준비 중</span>`}
       </div>
       ${P.card?`<p class="tiny muted cpnote">버튼을 누르면 리틀리 결제 페이지가 새 탭으로 열리고 학원 코드가 복사됩니다. 주문 메모(요청사항)에 학원 코드 <b class="code">${esc(a.code||'')}</b> 꼭 적어 주세요. <button class="btn sm g" data-act="billCode" data-code="${esc(a.code||'')}">학원 코드 복사</button></p>`:`<p class="tiny muted cpnote">카드·간편결제는 준비 중입니다. 아래 계좌이체·세금계산서로 신청해 주세요.</p>`}
     </div>
     <div class="paysep">또는 계좌이체 · 세금계산서</div>
-    <div class="kv"><div><span>금액 (부가세 별도)</span><b>월 ${P.price.toLocaleString()}원 + 부가세 ${vat.toLocaleString()}원 = ${(P.price+vat).toLocaleString()}원</b></div>
+    <div class="kv"><div><span>금액 (부가세 포함)</span><b>${billPriceText(P)}</b></div>
       <div><span>결제 방법</span><b>계좌이체 · 세금계산서</b></div>
       <div><span>판매·계산서</span><b>${esc(BILLING.seller)}</b></div>
       <div><span>입금 계좌</span><b>${BILLING.account?esc(BILLING.bank+' '+BILLING.account+(BILLING.holder?' ('+BILLING.holder+')':'')):'신청 접수 후 안내'}</b></div>
@@ -1337,18 +1339,18 @@ function billModal(sel){
       <label class="field">대표자<input id="bBizOwner" maxlength="20" value="${esc(i.biz_owner||'')}"></label></div>
       <label class="field">주소<input id="bBizAddr" maxlength="120" value="${esc(i.biz_addr||'')}"></label>
       <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn p" data-act="billSend">${P.name}${josa(P.name,'으로','로')} 신청하기</button><button class="btn" data-act="billCopy">신청서 복사</button></div>
-      <p class="tiny muted">신청하면 운영사 화면에 바로 표시됩니다. 입금이 확인되면 정원을 올려 드리고 이용이 다시 열립니다.</p></div>`
+      <p class="tiny muted">신청하면 운영사 화면에 바로 표시됩니다. 입금이 확인되면 정원을 200명까지 올려 드리고 이용이 다시 열립니다.</p></div>`
     :`<div class="note">결제 신청은 원장 계정에서만 할 수 있습니다. 원장님께 위 내용을 전해 주세요.</div>`}
     <p class="tiny muted">해지·환불은 남은 기간을 일할로 계산합니다. 데이터는 해지 후 90일 보관 뒤 파기합니다.</p>
   </div>`);
 }
 function josa(w,withFin,noFin){const t=String(w||'');if(!t)return '';const c=t.charCodeAt(t.length-1);if(c<0xAC00||c>0xD7A3)return noFin;return ((c-0xAC00)%28)?withFin:noFin}
 function billText(){
-  const i=billInfo()||{},plan=billPick(),P=BILLING.plans[plan],vat=Math.round(P.price*0.1),a=(W&&W.academy)||{},g=id=>($('#'+id)||{}).value||'';
+  const i=billInfo()||{},plan=billPick(),P=BILLING.plans[plan],a=(W&&W.academy)||{},g=id=>($('#'+id)||{}).value||'';
   return ['[MONSTER WORLD 요금제 신청]',
    '학원: '+(a.name||'')+' ('+(a.code||'')+')',
-   '요금제: '+P.name+' · 학생 '+P.cap+'명까지',
-   '금액: 월 '+P.price.toLocaleString()+'원 + 부가세 '+vat.toLocaleString()+'원 = '+(P.price+vat).toLocaleString()+'원',
+   '요금제: '+P.name+' 단일 요금제 · 학생 '+P.cap+'명까지 · 전 기능',
+   '금액: '+billPriceText(P),
    '증빙: 세금계산서 (판매: '+BILLING.seller+')',
    '연락처: '+(g('bContact')||i.contact||''),
    '사업자: '+(g('bBizNo')||i.biz_no||'')+' / '+(g('bBizName')||i.biz_name||'')+' / '+(g('bBizOwner')||i.biz_owner||''),
@@ -2167,7 +2169,7 @@ function render(){
   if(!W.me){$('#app').innerHTML=`<div class="login"><div class="card stack"><h3>계정 정보를 찾을 수 없습니다</h3><p class="muted">선생님께 계정 등록을 요청해 주세요.</p><button class="btn" data-act="logout">로그아웃</button></div></div>`;return}
   if(W.academy&&W.academy.active===false){const i=billInfo()||{},reason=(W.academy.lock_reason||i.lock_reason||''),P=BILLING.plans[((i.plan&&BILLING.plans[i.plan])?i.plan:'standard')]||BILLING.plans.standard;
     const title=reason==='billing'?'이용 기간이 끝났습니다':reason==='cancel'?'이용이 종료되었습니다':'이용이 중지된 학원입니다';
-    const msg=reason==='billing'?`${P.name} 월 ${P.price.toLocaleString()}원(부가세 별도)을 입금하시면 확인 후 바로 다시 열립니다.`:'학원 관리자에게 문의해 주세요.';
+    const msg=reason==='billing'?`${P.name} 월 ${P.price.toLocaleString()}원(부가세 포함)을 입금하시면 확인 후 바로 다시 열립니다.`:'학원 관리자에게 문의해 주세요.';
     $('#app').innerHTML=`<div class="login"><div class="card stack"><h3>${esc(title)}</h3><p class="muted">${esc(msg)}</p><p class="tiny muted">판매·계산서: ${esc(BILLING.seller)}${BILLING.contact?' · '+esc(BILLING.contact):''}</p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn p" data-act="billOpen">결제 안내 보기</button><button class="btn" data-act="logout">로그아웃</button></div></div></div>`;return}
   if(!W.me.active){$('#app').innerHTML=`<div class="login"><div class="card stack"><h3>선생님 승인을 기다리는 중입니다</h3><p class="muted">승인이 끝나면 몬스터를 고를 수 있습니다.</p><button class="btn" data-act="logout">로그아웃</button></div></div>`;return}
   W.me.role==='teacher'?viewTeacher():viewStudent();

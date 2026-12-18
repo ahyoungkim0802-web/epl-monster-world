@@ -21,6 +21,7 @@ MONSTER WORLD를 **다른 학원에 월 구독으로 파는 SaaS**로 열기 위
 |---|---|
 | 컬럼 | `mw_academies` 에 `plan` `price_krw` `trial_ends_at` `trial_student_cap` `grace_ends_at` `paid_until` `billing_status` `billing_contact` `requested_plan` `requested_at` `biz_no/name/owner/addr` `memo` `lock_reason` `opened_by` `preset` |
 | 체험·잠금 | 14일 또는 학생 10명 중 먼저 닿는 쪽 → **유예 7일** → 잠금(`active=false`). 본사(`is_owner`) 학원은 과금 예외 |
+| 요금제 | 단일 요금제 `standard` — 오픈 특가 월 19,000원(부가세 포함) · 학생 200명까지 · 전 기능 (`mw_plan_price` = 19000, `mw_plan_cap` = 200) |
 | 함수(원장) | `mw_open_academy` `mw_code_available` `mw_billing_state` `mw_billing_request` |
 | 함수(본사) | `mw_ops_open_academy` `mw_ops_list` `mw_ops_update` `mw_ops_lock` `mw_ops_teacher_code` `mw_billing_tick` |
 | 보완 | `mw_claim_teacher` 첫 선생님 자동 원장 · `mw_power` 학원 경계 검사 · `max_students` 기본값 100→10 |

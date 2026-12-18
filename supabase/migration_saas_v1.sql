@@ -1,6 +1,6 @@
 -- =====================================================================
 -- MONSTER WORLD · SaaS v1 마이그레이션
---   셀프 학원 개설 · 무료 체험(14일/학생 10명) · 요금제 정원 · 유예 7일 · 잠금
+--   셀프 학원 개설 · 무료 체험(14일/학생 10명) · 단일 요금제(오픈 특가 월 19,000원 · 학생 200명 · 부가세 포함) · 유예 7일 · 잠금
 -- 대상: schema.sql v2.29 (HEAD 725fae1) 가 이미 적용된 Supabase 프로젝트
 -- 작성: 2026-12-18
 --
@@ -34,7 +34,7 @@
 -- ① 요금제 · 체험 · 유예 · 청구 컬럼
 -- ---------------------------------------------------------------------
 alter table mw_academies add column if not exists plan             text        not null default 'trial';
-alter table mw_academies add column if not exists price_krw        int         not null default 0;     -- 월 청구액(부가세 별도)
+alter table mw_academies add column if not exists price_krw        int         not null default 0;     -- 월 청구액(부가세 포함 · 단일 요금제 19000)
 alter table mw_academies add column if not exists trial_ends_at    timestamptz;                          -- 체험 종료 시각
 alter table mw_academies add column if not exists trial_student_cap int        not null default 10;     -- 체험 정원
 alter table mw_academies add column if not exists trial_limit_hit  text        not null default '';     -- time | students
@@ -56,6 +56,8 @@ alter table mw_academies add column if not exists preset           text        n
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'mw_academies_plan_check') then
+    -- 단일 요금제: 유료 요금제는 'standard' 하나입니다.
+    -- ('light' · 'pro' 는 예전 키와 본사 학원(is_owner) 표시용으로만 남겨 둡니다. 모두 같은 단일 요금제로 취급합니다.)
     alter table mw_academies add constraint mw_academies_plan_check
       check (plan in ('trial','light','standard','pro'));
   end if;
@@ -73,14 +75,15 @@ end $$;
 alter table mw_academies alter column max_students set default 10;
 
 -- 요금제별 정원 한도와 월 요금(코드가 아니라 DB가 최종 판단)
+-- 단일 요금제(오픈 특가): 유료 요금제는 모두 학생 200명까지 · 월 19,000원(부가세 포함)
 create or replace function mw_plan_cap(p_plan text) returns int
 language sql immutable as $$
-  select case p_plan when 'trial' then 10 when 'light' then 50 when 'standard' then 100 when 'pro' then 200 else 10 end;
+  select case p_plan when 'trial' then 10 when 'light' then 200 when 'standard' then 200 when 'pro' then 200 else 10 end;
 $$;
 
 create or replace function mw_plan_price(p_plan text) returns int
 language sql immutable as $$
-  select case p_plan when 'light' then 39000 when 'standard' then 69000 when 'pro' then 109000 else 0 end;
+  select case p_plan when 'light' then 19000 when 'standard' then 19000 when 'pro' then 19000 else 0 end;
 $$;
 
 -- 기존 학원 1회 백필: 이 마이그레이션 이전에 만든 학원은 자동 잠금 대상이 아닙니다.
@@ -409,6 +412,7 @@ begin
   if exists (select 1 from mw_academies where code = v_code) then raise exception '이미 있는 학원 코드입니다.'; end if;
   if length(coalesce(p_teacher_code, '')) < 6 then raise exception '선생님 코드는 6자 이상으로 정해 주세요.'; end if;
   if v_plan not in ('trial','light','standard','pro') then raise exception '요금제가 올바르지 않습니다.'; end if;
+  if v_plan in ('light','pro') then v_plan := 'standard'; end if;   -- 단일 요금제
   if v_preset not in ('general','epl') then raise exception '프리셋이 올바르지 않습니다.'; end if;
 
   v_max := coalesce(p_max_students, mw_plan_cap(v_plan));
@@ -468,6 +472,7 @@ begin
     raise exception '상태 값이 올바르지 않습니다.';
   end if;
   v_plan := case when p_plan is not null then p_plan else a.plan end;
+  if p_plan is not null and v_plan in ('light','pro') then v_plan := 'standard'; end if;   -- 단일 요금제
 
   update mw_academies set
     plan            = v_plan,
@@ -566,6 +571,7 @@ begin
   if p_plan is null or p_plan not in ('light','standard','pro') then
     raise exception '요금제를 선택해 주세요.';
   end if;
+  p_plan := 'standard';   -- 단일 요금제(오픈 특가 월 19,000원 · 학생 200명)
 
   update mw_academies
      set requested_plan  = p_plan,
