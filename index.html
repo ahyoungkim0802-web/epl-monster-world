@@ -24,6 +24,21 @@ const CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_B_9TR0V-jyKgLgRvl1xceg_qMgz-uvC',
   EMAIL_DOMAIN: 'monsterworld.app'   // 로그인 아이디 뒤에 붙는 내부용 주소(실제 메일 발송 없음)
 };
+
+/* ============================================================
+   요금제 · 결제 안내 (이 값만 채우면 앱 화면에 그대로 반영됩니다)
+   비워 둔 값은 "신청 후 안내" 문구로 표시됩니다.
+   ============================================================ */
+const BILLING = {
+  seller: '이피엘북스토어',          // 판매·세금계산서 발행 주체
+  contact: '',                      // 문의 채널(카톡·메일·전화)
+  bank: '', holder: '', account: '', // 입금 계좌
+  plans: {
+    light:    { name: '라이트',   cap: 50,  price: 39000  },
+    standard: { name: '스탠다드', cap: 100, price: 69000  },
+    pro:      { name: '프로',     cap: 200, price: 109000 }
+  }
+};
 </script>
 <style>
 :root{
@@ -427,6 +442,29 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--lav-deep)}
 .sitem.r-rare{border-color:#B9A7EE}.sitem.r-epic{border-color:#F1C86A;background:linear-gradient(180deg,#FFFBEA,#fff)}.sitem.own{border-color:#3FB38C}.btn.cb{background:#FFF3C4;color:#8A5A00;border-color:#F1D98A}
 .sitem b{font-size:14px}.sitem.own{border-color:#3FB38C}
 .pal{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.pal button{flex:none;width:62px;border:2px solid #E6E1D3;border-radius:12px;background:#fff;padding:4px;font:inherit;font-size:11px}.pal button svg,.pal button .ipic{width:48px;height:48px;display:block;margin:0 auto;object-fit:contain}.pal button{position:relative}.pal button span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pal button em{position:absolute;top:2px;right:4px;font-style:normal;font-weight:800;color:#8A5A00}.pal button.on{border-color:#E8A93A;background:#FFF6E3}
+/* ---- 학원 개설 · 체험/구독 상태 ---- */
+.ownerbox{border:1px dashed #D3C7F0;background:linear-gradient(150deg,#F8F4FF,#FFFDF7);border-radius:18px;padding:15px 16px;display:grid;gap:6px}
+.ownerbox .t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px}
+.ownerbox p{font-size:12.5px;color:var(--muted);margin:0}
+.billbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-2px 0 12px;border-radius:14px;padding:9px 13px;font-size:13px;font-weight:600;border:1px solid #E7DFC8;background:#FFFDF4;color:#6B5A2A}
+.billbar .dot{flex:none;width:7px;height:7px;border-radius:50%;background:#B08A3E}
+.billbar.grace{background:#FFF2E6;border-color:#F1D2B4;color:#8A4A16}.billbar.grace .dot{background:#D0742B}
+.billbar.lock{background:#FDE9E3;border-color:#F3CFC4;color:var(--coral-deep)}.billbar.lock .dot{background:var(--coral-deep)}
+.billbar b{font-family:var(--display);font-variant-numeric:tabular-nums;font-size:14px}
+.billbar .btn{margin-left:auto}
+.plans{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+@media(max-width:520px){.plans{grid-template-columns:1fr}}
+.plan{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;text-align:left;font:inherit;display:grid;gap:1px}
+.plan.on{border-color:var(--lav-deep);box-shadow:0 0 0 2px #B8A7E855}
+.plan b{font-size:13.5px}.plan .p{font-family:var(--display);font-size:17px}.plan span{font-size:11.5px;color:var(--muted)}
+.kv{display:grid;gap:0}
+.kv div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13.5px;border-bottom:1px solid var(--line);padding:7px 0}
+.kv div:last-child{border-bottom:0}.kv span{color:var(--muted);font-size:12.5px}.kv b{font-weight:600;text-align:right}
+.kv .code{font-family:var(--display);font-size:19px;letter-spacing:.05em}
+.openstep{display:flex;gap:9px;font-size:12.5px;color:var(--muted);line-height:1.5;margin:2px 0 -2px}
+.openstep i{flex:none;font-style:normal;font-weight:800;color:var(--lav-deep)}
+label.pkset{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-radius:14px}
+label.pkset .tiny{font-weight:400}
 </style>
 </head>
 <body>
@@ -1084,7 +1122,7 @@ const Demo={
   summary(){const ws=weekStart().getTime(),d28=Date.now()-28*864e5;return this.st.profiles.filter(p=>p.role==='student').map(p=>{const L=this.st.ledger.filter(l=>l.student_id===p.id);
     return{student_id:p.id,week_xp:L.filter(l=>new Date(l.created_at)>=ws&&l.reason!=='체험용 초기값').reduce((s,l)=>s+l.amount,0),xp_28d:L.filter(l=>new Date(l.created_at)>=d28&&l.reason!=='체험용 초기값').reduce((s,l)=>s+l.amount,0),
       books:this.st.books.filter(b=>b.student_id===p.id&&b.status==='approved').length,pending:this.st.missions.filter(m=>m.student_id===p.id&&m.status==='requested').length+this.st.books.filter(b=>b.student_id===p.id&&b.status==='requested').length}})},
-  async load(){const me=this.me(),s=this.st,c=x=>JSON.parse(JSON.stringify(x));if(!me)return null;const base={me:c(me),academy:{code:'demo',name:'EPL 영어학원',active:true,max_students:100,is_owner:true},species:c(this.species()),set:{...c(DEF_SET),...c(s.set)}};
+  async load(){const me=this.me(),s=this.st,c=x=>JSON.parse(JSON.stringify(x));if(!me)return null;const base={me:c(me),academy:{code:'demo',name:'예시 학원',active:true,max_students:100,is_owner:true},species:c(this.species()),set:{...c(DEF_SET),...c(s.set)}};
     if(me.role==='teacher'){const t0=today();return{...base,profiles:c(s.profiles.filter(p=>p.role==='student'||p.id===me.id||me.is_admin)),monsters:c(s.monsters),missions:c(s.missions.filter(m=>['assigned','requested','rejected'].includes(m.status)||(m.decided_at&&ymd(m.decided_at)===t0))),
       ledger:c(s.ledger.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,300)),books:c(s.books.filter(b=>b.status==='requested')),badges:[],rewards:[],summary:this.summary()}}
     const f=k=>c(s[k].filter(x=>x.student_id===me.id));return{...base,profiles:[c(me)],monsters:f('monsters'),missions:f('missions'),ledger:f('ledger'),books:f('books'),badges:f('badges'),rewards:f('rewards'),summary:[]}},
@@ -1104,6 +1142,20 @@ const Sup={sb:null,
     const{data,error}=await client.auth.signUp({email:this.mail(id,ac),password:pw,options:{data:{mw:'true',display_name:name,academy:ac}}});
     if(error)throw new Error(/registered/i.test(error.message)?'이미 있는 아이디입니다.':error.message);if(!data.user||(data.user.identities&&!data.user.identities.length))throw new Error('이미 있는 아이디입니다.');return data.user.id},
   async signupTeacher(id,pw,name,code,ac){await this.signUp(this.sb,id,pw,name,ac);const{data}=await this.sb.auth.getSession();if(!data.session)await this.login(id,pw,ac);try{localStorage.setItem('mw_academy',this.ac(ac))}catch(e){}await this.rpc('claim_teacher',{code,name})},
+  /* 학원 무료 체험 시작: 코드 확인 → 가입(프로필 자동 생성 없이 mw:'new') → mw_open_academy */
+  async openAcademy(d){const ac=this.ac(d.code);
+    if(!/^[a-z0-9]{3,20}$/.test(d.login||''))throw new Error('아이디는 영문 소문자·숫자 3~20자로 만들어 주세요.');
+    if((d.pw||'').length<6)throw new Error('비밀번호는 6자 이상이어야 합니다.');
+    let ok=null;
+    try{ok=await this.rpc('code_available',{code:ac})}
+    catch(e){throw new Error('학원 개설 준비가 끝나지 않았습니다. 운영사에 문의해 주세요.')}   /* SQL 마이그레이션 전이면 계정을 만들지 않고 멈춤 */
+    if(!ok)throw new Error('이미 쓰고 있는 학원 코드입니다. 다른 코드로 바꿔 주세요.');
+    const{data,error}=await this.sb.auth.signUp({email:this.mail(d.login,ac),password:d.pw,options:{data:{mw:'new',display_name:d.owner,academy:ac}}});
+    if(error)throw new Error(/registered|exists/i.test(error.message)?'이미 있는 아이디입니다. 다른 아이디로 시도해 주세요.':error.message);
+    if(!data.user||(data.user.identities&&!data.user.identities.length))throw new Error('이미 있는 아이디입니다. 다른 아이디로 시도해 주세요.');
+    const s=await this.sb.auth.getSession();if(!s.data.session)await this.login(d.login,d.pw,ac);
+    try{localStorage.setItem('mw_academy',ac)}catch(e){}
+    return await this.rpc('open_academy',{name:d.name,code:ac,owner_name:d.owner,contact:d.contact||'',preset:d.preset||'general'})},
   async createStudent(id,pw,name){const tmp=supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'mw-tmp-'+Date.now()}});
     const uid=await this.signUp(tmp,id,pw,name,W.academy.code);await this.rpc('activate_student',{id:uid,name,active:true})},
   async rpc(n,a){const p={};for(const k in(a||{}))p['p_'+k]=a[k]===undefined?null:a[k];const{data,error}=await this.sb.rpc('mw_'+n,p);if(error)throw new Error(error.message);return data},
@@ -1125,9 +1177,10 @@ const Sup={sb:null,
       this.q(sb.from('mw_ledger').select('*').order('created_at',{ascending:false}).limit(T?300:1000)),
       this.q(T?sb.from('mw_books').select('*').eq('status','requested').limit(1000):sb.from('mw_books').select('*').limit(1000)),
       T?[]:this.q(sb.from('mw_badges').select('*')),T?[]:this.q(sb.from('mw_rewards').select('*')),
-      T?this.rpc('summary'):[]]);
+      T?this.rpc('summary').catch(()=>[]):[]]);
     const set=JSON.parse(JSON.stringify(DEF_SET));for(const r of sets.filter(r=>!r.academy_id))set[r.key]=r.value;for(const r of sets.filter(r=>r.academy_id))set[r.key]=r.value;set.activity_xp={...DEF_SET.activity_xp,...set.activity_xp};
-    return{me,academy:acs[0]||null,profiles,species,set,monsters,missions,ledger,books,badges,rewards,summary:summary||[]}},
+    let billing=null;try{billing=await this.rpc('billing_state')}catch(e){billing=null}   /* SaaS v1 마이그레이션 전이면 null */
+    return{me,academy:acs[0]||null,profiles,species,set,monsters,missions,ledger,books,badges,rewards,summary:summary||[],billing}},
   async loadStudent(id){const sb=this.sb;const[missions,ledger,books,badges]=await Promise.all([
     this.q(sb.from('mw_missions').select('*').eq('student_id',id).order('created_at',{ascending:false}).limit(50)),
     this.q(sb.from('mw_ledger').select('*').eq('student_id',id).order('created_at',{ascending:false}).limit(100)),
@@ -1139,6 +1192,7 @@ function header(){const me=W.me;return `<div class="top"><div class="brand"><b>M
   <div class="who"><span>${esc(me.display_name)}${me.role==='teacher'?' 선생님':''}</span><button class="btn sm g" data-act="logout">${DEMO?'역할 바꾸기':'로그아웃'}</button></div></div>`}
 function demoBar(){return DEMO?`<div class="demo"><b>체험 모드</b> · 예시 데이터이며 이 기기에만 저장됩니다. 실제 운영은 서버 연결 후 시작합니다.</div>`:''}
 function viewLogin(mode){
+  if(mode==='open'&&!DEMO){$('#app').innerHTML=demoBar()+viewOpenAcademy();return}
   const trio=`<div class="trio">${SPECIES_SEED.slice(0,3).map((s,i)=>monsterSVG(s,[1,2,1][i])).join('')}</div>`;
   let body;
   if(DEMO){const ps=Demo.st.profiles;body=`<div class="card stack"><h3>체험할 화면을 고르세요</h3>
@@ -1156,8 +1210,148 @@ function viewLogin(mode){
   else{body=`<form class="card stack" id="fLogin"><label class="field">학원 코드<input id="lAc" autocapitalize="none" autocomplete="organization" value="${esc(acCode())}" placeholder="학원에서 알려 준 코드" required></label><label class="field">아이디<input id="lId" autocomplete="username" autocapitalize="none" required></label>
      <label class="field">비밀번호<input id="lPw" type="password" autocomplete="current-password" required></label>
      <button class="btn p">로그인</button><button type="button" class="btn sm g" data-act="loginMode" data-m="teacher">선생님 계정 만들기</button>
-     <p class="tiny muted">학생 계정은 선생님이 만들어 드립니다. 비밀번호를 잊었다면 선생님께 말씀해 주세요.</p></form>`}
+     <p class="tiny muted">학생 계정은 선생님이 만들어 드립니다. 비밀번호를 잊었다면 선생님께 말씀해 주세요.</p></form>
+     <div class="ownerbox"><div class="t">🏫 학원을 아직 안 만드셨나요?</div>
+       <p>다른 학원도 쓸 수 있습니다. 5분이면 학원이 열리고, 14일 동안 학생 10명까지 무료입니다. 카드 등록은 받지 않습니다.</p>
+       <button type="button" class="btn p" data-act="loginMode" data-m="open">학원 무료 체험 시작하기 (14일 · 학생 10명)</button></div>`}
   $('#app').innerHTML=`${demoBar()}<div class="login"><div class="logo">${trio}<h1>MONSTER WORLD</h1><p>READ. BUILD. EVOLVE.</p></div>${body}</div>`;
+}
+
+/* ================= 화면: 학원 개설(무료 체험) ================= */
+function viewOpenAcademy(){
+  return `<div class="login"><div class="logo"><h1>학원 열기</h1><p>5분이면 끝납니다 · 14일 무료 · 학생 10명</p></div>
+  <form class="card stack" id="fOpen">
+    <div class="openstep"><i>1</i><span>학원 이름과 코드를 정합니다. 코드는 학생 접속 주소 <b>/?a=코드</b> 에 쓰입니다.</span></div>
+    <label class="field">학원 이름<input id="oName" maxlength="40" placeholder="예: 한결영어학원" required></label>
+    <label class="field">원하는 학원 코드 <span class="tiny muted" id="oCodeMsg">영문 소문자·숫자 3~12자</span><input id="oCode" autocapitalize="none" maxlength="12" placeholder="예: hangyeol" required></label>
+    <div class="openstep"><i>2</i><span>원장님 계정을 만듭니다. 이 아이디와 비밀번호로 로그인합니다.</span></div>
+    <label class="field">원장 이름<input id="oOwner" maxlength="20" required></label>
+    <label class="field">아이디<input id="oId" autocapitalize="none" maxlength="20" placeholder="영문 소문자·숫자 3~20자" required></label>
+    <label class="field">비밀번호<input id="oPw" type="password" minlength="6" autocomplete="new-password" required></label>
+    <label class="field">연락처 <span class="tiny muted">선택 · 결제 안내에 씁니다</span><input id="oContact" maxlength="60" placeholder="전화번호 또는 메일"></label>
+    <div class="openstep"><i>3</i><span>우리 학원 용어를 고릅니다. 나중에 「기준 설정」에서 바꿀 수 있습니다.</span></div>
+    <div class="stack" style="gap:6px">
+      <label class="ck pkset on"><input type="radio" name="oPreset" value="general" checked hidden> 기본 영어학원용 <span class="tiny muted">출석·단어·원서·숙제</span></label>
+      <label class="ck pkset"><input type="radio" name="oPreset" value="epl" hidden> EPL형 <span class="tiny muted">AR·NELT·클래스카드 포함</span></label>
+    </div>
+    <div class="note"><b>개인정보 안내</b> — 학원명·원장 이름·로그인 아이디·연락처(선택)를 받습니다. 학생 정보(이름·아이디·학습 기록)는 학원이 직접 등록하며, 서버 운영은 판매사(이피엘북스토어)가 위탁받아 처리합니다. 학생 데이터의 관리 주체는 학원입니다.</div>
+    <label class="tiny" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="oAgree" required style="width:auto;min-height:auto;margin-top:3px"> <span>위 개인정보 수집·이용 및 처리 위탁 안내를 확인했습니다.</span></label>
+    <button class="btn p">학원 만들고 14일 체험 시작</button>
+    <button type="button" class="btn g" data-act="loginMode" data-m="">이미 학원이 있습니다 · 로그인</button>
+  </form></div>`;
+}
+let _codeT=null;
+async function checkCode(){
+  const el=$('#oCode'),msg=$('#oCodeMsg');if(!el||!msg)return;
+  const v=el.value.trim().toLowerCase();
+  if(!/^[a-z0-9]{3,12}$/.test(v)){msg.textContent=v?'영문 소문자·숫자 3~12자':'영문 소문자·숫자 3~12자';msg.style.color='var(--muted)';return}
+  msg.textContent='확인 중…';msg.style.color='var(--muted)';
+  try{const ok=await api.rpc('code_available',{code:v});if($('#oCode')!==el)return;
+    msg.textContent=ok?'✓ 쓸 수 있는 코드입니다':'이미 쓰고 있는 코드입니다. 다른 코드를 넣어 주세요.';
+    msg.style.color=ok?'var(--mint-deep)':'var(--coral-deep)'}
+  catch(e){msg.textContent='영문 소문자·숫자 3~12자';msg.style.color='var(--muted)'}
+}
+
+/* ================= 체험 · 구독 상태 ================= */
+function billInfo(){
+  const a=W&&W.academy;if(!a)return null;
+  const b=(W&&W.billing)||{};
+  const status=a.is_owner?'owner':(b.status||a.billing_status||'');
+  if(!status||status==='owner')return null;
+  return{status,plan:(b.plan||a.plan||'trial'),is_owner:!!a.is_owner,
+    students:(b.students!=null?b.students:null),max_students:(b.max_students||a.max_students||10),
+    trial_student_cap:(b.trial_student_cap||a.trial_student_cap||10),
+    trial_days_left:(b.trial_days_left!=null?b.trial_days_left:null),trial_limit:(b.trial_limit||a.trial_limit_hit||''),
+    grace_days_left:(b.grace_days_left!=null?b.grace_days_left:null),paid_until:(b.paid_until||a.paid_until||null),
+    lock_reason:(a.lock_reason||b.lock_reason||''),requested_plan:(b.requested_plan||a.requested_plan||''),
+    price_krw:(b.price_krw!=null?b.price_krw:(a.price_krw||0)),
+    contact:(b.billing_contact||a.billing_contact||''),biz_no:(b.biz_no||a.biz_no||''),biz_name:(b.biz_name||a.biz_name||''),
+    biz_owner:(b.biz_owner||a.biz_owner||''),biz_addr:(b.biz_addr||a.biz_addr||'')};
+}
+function billBar(){
+  const i=billInfo();if(!i||!W.me||W.me.role!=='teacher')return '';
+  const n=i.students==null?'—':i.students;
+  if(i.status==='trial'){
+    const d=i.trial_days_left==null?'D-14':'D-'+i.trial_days_left;
+    return `<div class="billbar"><span class="dot"></span>무료체험 <b>${d}</b> · <b>${n}/${i.trial_student_cap}</b>명 <button class="btn sm" data-act="billOpen">요금제 보기</button></div>`;
+  }
+  if(i.status==='grace'){
+    const d=i.grace_days_left==null?7:i.grace_days_left;
+    const why=i.trial_limit==='students'?'체험 정원을 모두 채웠습니다':(i.trial_limit==='time'?'무료체험이 끝났습니다':'이용료 입금일이 지났습니다');
+    return `<div class="billbar grace"><span class="dot"></span>${why} · <b>D-${d}</b> 안에 결제하면 계속 쓸 수 있습니다 <button class="btn sm" data-act="billOpen">결제 안내</button></div>`;
+  }
+  if(i.status==='suspended')return `<div class="billbar lock"><span class="dot"></span>이용이 중지되었습니다 <button class="btn sm" data-act="billOpen">결제 안내</button></div>`;
+  return '';
+}
+function billRow(){
+  const i=billInfo();if(!i)return '';
+  const st=i.status==='trial'?`무료체험 ${i.trial_days_left==null?'D-14':'D-'+i.trial_days_left}`
+    :i.status==='grace'?`유예 ${i.grace_days_left==null?7:i.grace_days_left}일 남음`
+    :i.status==='suspended'?'이용 중지':'이용 중';
+  const P=BILLING.plans[i.plan];
+  return `<div class="mi"><div class="t"><span>이용 요금제</span></div><b>${P?esc(P.name)+' · ':''}${st}${i.plan==='trial'?'':' · 학생 '+i.max_students+'명'}</b></div>`;
+}
+function billPick(){
+  const i=billInfo()||{};
+  return (UI.billPlan&&BILLING.plans[UI.billPlan])?UI.billPlan
+    :(BILLING.plans[i.requested_plan]?i.requested_plan:(BILLING.plans[i.plan]?i.plan:'standard'));
+}
+function billModal(sel){
+  const i=billInfo()||{};const plan=(sel&&BILLING.plans[sel])?sel:billPick();const P=BILLING.plans[plan];
+  const vat=Math.round(P.price*0.1),a=(W&&W.academy)||{},admin=!!(W.me&&W.me.is_admin),n=i.students==null?'—':i.students;
+  const state=i.status==='trial'?`무료체험 ${i.trial_days_left==null?'D-14':'D-'+i.trial_days_left} · ${n}/${i.trial_student_cap}명`
+    :i.status==='grace'?`무료체험/이용 기간 종료 · 유예 ${i.grace_days_left==null?7:i.grace_days_left}일 남음`
+    :i.status==='suspended'?'이용 중지':'이용 중';
+  modal(`<h2>요금제 · 결제 안내 <button class="btn sm g" data-act="close">닫기</button></h2><div class="stack">
+    <div class="kv"><div><span>학원</span><b>${esc(a.name||'')} (${esc(a.code||'')})</b></div><div><span>지금 상태</span><b>${state}</b></div></div>
+    <div><p class="tiny muted" style="margin-bottom:6px">요금제를 고르면 원생 수 한도가 함께 올라갑니다.</p>
+      <div class="plans">${Object.entries(BILLING.plans).map(([k,v])=>`<button class="plan ${k===plan?'on':''}" data-act="billPlan" data-p="${k}"><b>${v.name}</b><span class="p">₩${v.price.toLocaleString()}</span><span>학생 ${v.cap}명 · 월</span></button>`).join('')}</div></div>
+    <div class="kv"><div><span>금액 (부가세 별도)</span><b>월 ${P.price.toLocaleString()}원 + 부가세 ${vat.toLocaleString()}원 = ${(P.price+vat).toLocaleString()}원</b></div>
+      <div><span>결제 방법</span><b>계좌이체 · 세금계산서</b></div>
+      <div><span>판매·계산서</span><b>${esc(BILLING.seller)}</b></div>
+      <div><span>입금 계좌</span><b>${BILLING.account?esc(BILLING.bank+' '+BILLING.account+(BILLING.holder?' ('+BILLING.holder+')':'')):'신청 접수 후 안내'}</b></div>
+      <div><span>문의</span><b>${BILLING.contact?esc(BILLING.contact):'신청서를 보내 주시면 연락드립니다'}</b></div></div>
+    ${admin?`<div class="stack" style="gap:8px"><p class="tiny muted">세금계산서를 받으실 정보를 적어 주세요. 체험 중에는 필요 없습니다.</p>
+      <div class="grid g2"><label class="field">연락처<input id="bContact" maxlength="60" value="${esc(i.contact||'')}" placeholder="전화번호 또는 메일"></label>
+      <label class="field">사업자등록번호<input id="bBizNo" maxlength="20" value="${esc(i.biz_no||'')}"></label>
+      <label class="field">상호<input id="bBizName" maxlength="60" value="${esc(i.biz_name||'')}"></label>
+      <label class="field">대표자<input id="bBizOwner" maxlength="20" value="${esc(i.biz_owner||'')}"></label></div>
+      <label class="field">주소<input id="bBizAddr" maxlength="120" value="${esc(i.biz_addr||'')}"></label>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn p" data-act="billSend">${P.name}${josa(P.name,'으로','로')} 신청하기</button><button class="btn" data-act="billCopy">신청서 복사</button></div>
+      <p class="tiny muted">신청하면 운영사 화면에 바로 표시됩니다. 입금이 확인되면 정원을 올려 드리고 이용이 다시 열립니다.</p></div>`
+    :`<div class="note">결제 신청은 원장 계정에서만 할 수 있습니다. 원장님께 위 내용을 전해 주세요.</div>`}
+    <p class="tiny muted">해지·환불은 남은 기간을 일할로 계산합니다. 데이터는 해지 후 90일 보관 뒤 파기합니다.</p>
+  </div>`);
+}
+function josa(w,withFin,noFin){const t=String(w||'');if(!t)return '';const c=t.charCodeAt(t.length-1);if(c<0xAC00||c>0xD7A3)return noFin;return ((c-0xAC00)%28)?withFin:noFin}
+function billText(){
+  const i=billInfo()||{},plan=billPick(),P=BILLING.plans[plan],vat=Math.round(P.price*0.1),a=(W&&W.academy)||{},g=id=>($('#'+id)||{}).value||'';
+  return ['[MONSTER WORLD 요금제 신청]',
+   '학원: '+(a.name||'')+' ('+(a.code||'')+')',
+   '요금제: '+P.name+' · 학생 '+P.cap+'명까지',
+   '금액: 월 '+P.price.toLocaleString()+'원 + 부가세 '+vat.toLocaleString()+'원 = '+(P.price+vat).toLocaleString()+'원',
+   '증빙: 세금계산서 (판매: '+BILLING.seller+')',
+   '연락처: '+(g('bContact')||i.contact||''),
+   '사업자: '+(g('bBizNo')||i.biz_no||'')+' / '+(g('bBizName')||i.biz_name||'')+' / '+(g('bBizOwner')||i.biz_owner||''),
+   '주소: '+(g('bBizAddr')||i.biz_addr||'')].join('\n');
+}
+function welcomeModal(){
+  const w=UI.welcome,a=(W&&W.academy)||{};if(!w)return;
+  const url=location.origin+location.pathname+'?a='+(a.code||w.code||'');
+  modal(`<h2>학원이 열렸습니다 <button class="btn sm g" data-act="welcomeClose">닫기</button></h2><div class="stack">
+    <p class="tiny muted">14일 무료 체험이 시작되었습니다. 학생 10명까지 쓸 수 있고, 학부모 안내문은 학원 이름으로 나갑니다.</p>
+    <div class="kv">
+      <div><span>학원 이름</span><b>${esc(a.name||w.name||'')}</b></div>
+      <div><span>학원 코드</span><b class="code">${esc(a.code||w.code||'')}</b></div>
+      <div><span>학생 접속 주소</span><b id="acUrl" style="font-size:12.5px;font-weight:500">${esc(url)}</b></div>
+      <div><span>선생님 코드</span><b class="code">${esc(w.teacher_code||'')}</b></div>
+    </div>
+    <div class="note">선생님 코드는 <b>지금 이 화면에서만</b> 보입니다. 다른 선생님이 가입할 때 필요하니 꼭 적어 두세요. 잃어버리면 운영사에 재발급을 요청하시면 됩니다.</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <button class="btn p" data-act="newStudent">첫 학생 등록</button>
+      <button class="btn" data-act="copyUrl">접속 주소 복사</button>
+      <button class="btn" data-act="openGuide">학부모 안내문</button>
+    </div></div>`);
 }
 
 /* ================= 화면: 학생 ================= */
@@ -1255,7 +1449,7 @@ function viewStudent(){
      </section>
      ${eggs.length?`<div class="card" style="border-color:var(--coral)"><h3>New Egg! <small>${esc(eggs[0].source)}</small></h3><button class="btn p" data-act="tab" data-t="dex">도감에서 부화하기</button></div>`:''}
      ${duelCards()}${streakCard()}${selfReportCard(t0)}
-     ${hwOpen.length?`<section class="card epl-hw"><h3>Today's Homework <small>${hwOpen.filter(x=>['requested','approved'].includes(x.status)).length} / ${hwOpen.length} 완료 · EPL OS</small></h3>
+     ${hwOpen.length?`<section class="card epl-hw"><h3>Today's Homework <small>${hwOpen.filter(x=>['requested','approved'].includes(x.status)).length} / ${hwOpen.length} 완료 · 알림장 숙제</small></h3>
       ${hwOpen.map(eplHwRow).join('')}
       <p class="tiny muted" style="margin-top:10px">숙제를 마치면 <b>숙제 했다!</b>를 누르세요. 선생님이 확인하면 XP가 지급됩니다.</p></section>`:''}
      <section class="card"><h3>Today's Missions <small>${open.filter(x=>x.status==='approved').length} / ${open.length} 완료</small></h3>
@@ -1361,7 +1555,7 @@ function viewTeacher(){
     const lag=W.me.is_admin?(W.wordStatus||[]).filter(x=>x.backlog>=3).sort((a,b)=>b.backlog-a.backlog):[];
     main=`${lag.length?`<section class="card" style="margin-bottom:12px"><h3>단어 복습이 3개 이상 밀린 학생 <small>${lag.length}명 · 원장 화면</small></h3><div class="chips">${lag.map(x=>`<button class="ck" data-act="openStu" data-id="${x.student_id}">${esc(stuName(x.student_id))} <b>${x.backlog}</b></button>`).join('')}</div></section>`:''}<div class="grid g2"><div class="stack">
      <section class="card"><h3>미션 완료 요청 <small>${pm.length}건</small></h3>${pm.length?`<div class="tw"><table><thead><tr><th><input type="checkbox" id="allM" aria-label="전체 선택" ${pm.every(m=>UI.selM.has(m.id))?'checked':''}></th><th>학생</th><th>미션</th><th class="r">XP</th></tr></thead><tbody>
-       ${pm.map(m=>`<tr class="${UI.selM.has(m.id)?'sel':''}"><td><input type="checkbox" class="cm" value="${m.id}" id="cm${m.id}" ${UI.selM.has(m.id)?'checked':''}></td><td><label for="cm${m.id}"><b>${esc(stuName(m.student_id))}</b></label></td><td>${esc(m.title||ACT[m.activity]?.[1]||m.activity)}<br><span class="tiny muted">${ACT[m.activity]?.[1]||''}${isEplHw(m)?' · EPL OS 숙제':''}</span></td><td class="r num">${m.xp}</td></tr>`).join('')}</tbody></table></div>
+       ${pm.map(m=>`<tr class="${UI.selM.has(m.id)?'sel':''}"><td><input type="checkbox" class="cm" value="${m.id}" id="cm${m.id}" ${UI.selM.has(m.id)?'checked':''}></td><td><label for="cm${m.id}"><b>${esc(stuName(m.student_id))}</b></label></td><td>${esc(m.title||ACT[m.activity]?.[1]||m.activity)}<br><span class="tiny muted">${ACT[m.activity]?.[1]||''}${isEplHw(m)?' · 알림장 숙제':''}</span></td><td class="r num">${m.xp}</td></tr>`).join('')}</tbody></table></div>
        <div class="row end" style="margin-top:12px"><button class="btn d" data-act="decideM" data-ok="0">선택 반려</button><button class="btn p" data-act="decideM" data-ok="1">선택 승인 · XP 지급</button></div>`:'<div class="empty">대기 중인 요청이 없습니다.</div>'}</section>
      <section class="card"><h3>독서 완료 요청 <small>${pb.length}건 · 이해도 확인 후 승인</small></h3>${pb.length?`<div class="tw"><table><thead><tr><th><input type="checkbox" id="allB" aria-label="전체 선택" ${pb.every(b=>UI.selB.has(b.id))?'checked':''}></th><th>학생</th><th>책 제목</th></tr></thead><tbody>
        ${pb.map(b=>`<tr class="${UI.selB.has(b.id)?'sel':''}"><td><input type="checkbox" class="cb" value="${b.id}" id="cb${b.id}" ${UI.selB.has(b.id)?'checked':''}></td><td><label for="cb${b.id}"><b>${esc(stuName(b.student_id))}</b></label></td><td>${esc(b.title)}</td></tr>`).join('')}</tbody></table></div>
@@ -1398,7 +1592,7 @@ function viewTeacher(){
       <div class="row"><label class="field" style="flex:1">XP<input id="aXp" type="number" min="-5000" max="5000" value="${W.set.activity_xp[UI.qa]}"></label><label class="field" style="flex:1">날짜<input id="aDue" type="date" value="${today()}"></label></div>
       <div><p class="tiny muted" style="margin-bottom:6px">③ 학생 <button type="button" class="btn sm g" data-act="qAll">전체 선택/해제</button></p><div class="chips">${stu.map(p=>`<button type="button" class="ck ${UI.qs.has(p.id)?'on':''}" data-act="qStu" data-id="${p.id}">${esc(p.display_name)}</button>`).join('')}</div></div>
       <button class="btn p" ${UI.qs.size?'':'disabled'}>${UI.qs.size}명에게 배정</button></form>
-     <section class="card"><h3>진행 중인 미션 <small>${open.length}건</small></h3>${open.length?`<div class="tw"><table><thead><tr><th>학생</th><th>미션</th><th class="r">XP</th><th></th></tr></thead><tbody>${open.map(m=>`<tr><td><b>${esc(stuName(m.student_id))}</b></td><td>${isEplHw(m)?'<span class="pill">EPL OS 숙제</span> ':''}${esc(m.title||ACT[m.activity]?.[1])} ${m.status==='rejected'?'<span class="pill no">반려됨</span>':''}</td><td class="r num">${m.xp}</td><td class="r"><button class="btn sm p" data-act="approveOne" data-id="${m.id}">승인</button> <button class="btn sm d" data-act="cancelM" data-id="${m.id}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">진행 중인 미션이 없습니다.</div>'}</section></div>`;
+     <section class="card"><h3>진행 중인 미션 <small>${open.length}건</small></h3>${open.length?`<div class="tw"><table><thead><tr><th>학생</th><th>미션</th><th class="r">XP</th><th></th></tr></thead><tbody>${open.map(m=>`<tr><td><b>${esc(stuName(m.student_id))}</b></td><td>${isEplHw(m)?'<span class="pill">알림장 숙제</span> ':''}${esc(m.title||ACT[m.activity]?.[1])} ${m.status==='rejected'?'<span class="pill no">반려됨</span>':''}</td><td class="r num">${m.xp}</td><td class="r"><button class="btn sm p" data-act="approveOne" data-id="${m.id}">승인</button> <button class="btn sm d" data-act="cancelM" data-id="${m.id}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">진행 중인 미션이 없습니다.</div>'}</section></div>`;
   }else if(UI.ttab==='map'){main=viewMap();
   }else if(UI.ttab==='words'){main=viewWords(stu);
   }else if(UI.ttab==='items'){main=dexAdminOk()?viewItemsAdmin():'';
@@ -1447,8 +1641,10 @@ function viewTeacher(){
       <div class="mi"><div class="t"><span>학원 이름</span></div><b>${esc(W.academy?W.academy.name:'')}</b></div>
       <div class="mi"><div class="t"><span>학원 코드 (학생·선생님 로그인에 사용)</span></div><b class="num">${esc(W.academy?W.academy.code:'')}</b></div>
       <div class="mi"><div class="t"><span>학생 정원</span></div><b class="num">${W.profiles.filter(p=>p.role==='student'&&p.active).length} / ${W.academy?W.academy.max_students:'—'}</b></div>
+      ${billRow()}
       ${DEMO?'':`<div class="mi"><div class="t"><span>학생 접속 주소</span><b id="acUrl" style="font-weight:500;font-size:13px">${esc(location.origin+location.pathname+'?a='+(W.academy?W.academy.code:''))}</b></div><button class="btn sm" data-act="copyUrl">복사</button></div>`}
-      <p class="tiny muted" style="margin-top:8px">이 주소로 들어오면 학원 코드가 미리 채워집니다. 정원 추가·이용 문의는 운영사로 연락해 주세요.</p></section>
+      <p class="tiny muted" style="margin-top:8px">이 주소로 들어오면 학원 코드가 미리 채워집니다.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${DEMO?'':'<button class="btn sm" data-act="billOpen">요금제·결제 안내</button>'}<button class="btn sm" data-act="openGuide">학부모 안내문 인쇄</button></div></section>
      ${W.me.is_admin?`<section class="card"><h3>선생님 계정 <small>${W.profiles.filter(p=>p.role==='teacher').length}명</small></h3>
       ${W.profiles.filter(p=>p.role==='teacher').sort((a,b)=>String(a.login_id).localeCompare(String(b.login_id))).map((p,i)=>`<div class="stack" style="gap:6px;padding:8px 0;border-bottom:1px solid var(--line,#e5e7f0)"><div class="row" style="justify-content:space-between"><span class="tiny muted">아이디 <b class="num">${esc(p.login_id)}</b>${p.id===W.me.id?' · 나':''}</span></div><div class="row"><input class="inp" id="tn_${i}" style="flex:1;min-width:110px" maxlength="20" value="${esc(p.display_name||'')}" aria-label="선생님 이름">${DEMO?'':`<input class="inp" id="tp_${i}" type="password" autocomplete="new-password" style="flex:1;min-width:130px" placeholder="새 비밀번호 (바꿀 때만)" aria-label="새 비밀번호">`}<button class="btn sm" data-act="saveTeacher" data-id="${p.id}" data-i="${i}">저장</button></div></div>`).join('')}
       <p class="tiny muted" style="margin-top:8px">선생님이 퇴사하면 그 계정의 이름과 비밀번호를 바꿔 새 선생님에게 넘겨 주세요. 비밀번호를 바꾸면 그 계정의 기존 로그인은 끊어집니다. 아이디는 바뀌지 않습니다. 이 칸은 원장 계정에만 보입니다.</p></section>`:''}
@@ -1457,7 +1653,8 @@ function viewTeacher(){
       <p class="tiny muted" style="margin-top:12px">활동 기록이 있는 학생 ${act.length}명 기준입니다. 첫 진화가 6~10주, 최고 레벨이 1년 안팎이 되도록 레벨당 필요 XP를 조정하는 것을 권장합니다.</p>
       <div class="note" style="margin-top:12px">영어 역량 단계는 XP와 무관하며, 학생 상세 화면에서 선생님이 직접 변경합니다.</div></section></div></div>`;
   }
-  $('#app').innerHTML=`${demoBar()}<div class="wrap">${header()}<div class="ttabs">${tabs.map(([k,v,n])=>`<button class="${UI.ttab===k?'on':''}" data-act="ttab" data-t="${k}">${v}${n?`<em>${n}</em>`:''}</button>`).join('')}</div><div class="row" style="gap:6px;margin:-4px 0 12px"><button class="ck ${mineOn()?'on':''}" data-act="mine" data-v="1">내 담당 학생</button><button class="ck ${mineOn()?'':'on'}" data-act="mine" data-v="0">전체 학생</button></div>${main}</div>`;
+  $('#app').innerHTML=`${demoBar()}<div class="wrap">${header()}${billBar()}<div class="ttabs">${tabs.map(([k,v,n])=>`<button class="${UI.ttab===k?'on':''}" data-act="ttab" data-t="${k}">${v}${n?`<em>${n}</em>`:''}</button>`).join('')}</div><div class="row" style="gap:6px;margin:-4px 0 12px"><button class="ck ${mineOn()?'on':''}" data-act="mine" data-v="1">내 담당 학생</button><button class="ck ${mineOn()?'':'on'}" data-act="mine" data-v="0">전체 학생</button></div>${main}</div>`;
+  if(UI.welcome)welcomeModal();
 }
 const MAP_P=[[200,612],[132,588],[110,544],[166,502],[268,482],[306,440],[252,394],[152,378],[100,336],[148,284],[254,268],[306,226],[252,174],[150,160],[104,118],[168,66]];
 const MAP_ISL='M200,20 C292,14 370,58 378,138 C386,210 350,252 364,322 C378,400 356,468 374,536 C388,598 330,626 252,626 C190,628 122,632 72,606 C26,582 32,520 28,452 C24,382 52,332 36,262 C22,192 26,122 72,72 C110,30 150,22 200,20Z';
@@ -1949,7 +2146,10 @@ async function refresh(){W=await api.load();if(W&&W.me)try{const L=await api.rpc
 function render(){
   if(!W)return viewLogin(UI.loginMode);
   if(!W.me){$('#app').innerHTML=`<div class="login"><div class="card stack"><h3>계정 정보를 찾을 수 없습니다</h3><p class="muted">선생님께 계정 등록을 요청해 주세요.</p><button class="btn" data-act="logout">로그아웃</button></div></div>`;return}
-  if(W.academy&&W.academy.active===false){$('#app').innerHTML=`<div class="login"><div class="card stack"><h3>이용이 중지된 학원입니다</h3><p class="muted">학원 관리자에게 문의해 주세요.</p><button class="btn" data-act="logout">로그아웃</button></div></div>`;return}
+  if(W.academy&&W.academy.active===false){const i=billInfo()||{},reason=(W.academy.lock_reason||i.lock_reason||''),P=BILLING.plans[((i.plan&&BILLING.plans[i.plan])?i.plan:'standard')]||BILLING.plans.standard;
+    const title=reason==='billing'?'이용 기간이 끝났습니다':reason==='cancel'?'이용이 종료되었습니다':'이용이 중지된 학원입니다';
+    const msg=reason==='billing'?`${P.name} 월 ${P.price.toLocaleString()}원(부가세 별도)을 입금하시면 확인 후 바로 다시 열립니다.`:'학원 관리자에게 문의해 주세요.';
+    $('#app').innerHTML=`<div class="login"><div class="card stack"><h3>${esc(title)}</h3><p class="muted">${esc(msg)}</p><p class="tiny muted">판매·계산서: ${esc(BILLING.seller)}${BILLING.contact?' · '+esc(BILLING.contact):''}</p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn p" data-act="billOpen">결제 안내 보기</button><button class="btn" data-act="logout">로그아웃</button></div></div></div>`;return}
   if(!W.me.active){$('#app').innerHTML=`<div class="login"><div class="card stack"><h3>선생님 승인을 기다리는 중입니다</h3><p class="muted">승인이 끝나면 몬스터를 고를 수 있습니다.</p><button class="btn" data-act="logout">로그아웃</button></div></div>`;return}
   W.me.role==='teacher'?viewTeacher():viewStudent();
 }
@@ -2073,11 +2273,19 @@ const A={
       await api.rpc('species_save',{id:s.id,data:{name:v('daName'),name_ko:v('daKo'),animal:v('daAnimal'),concept:v('daConcept'),element:v('daEl'),rarity:v('daRar'),description:v('daDesc'),forms}});
       for(const k in D.files)URL.revokeObjectURL(D.files[k].url);UI.da=null;closeModal();await refresh();toast('저장했습니다. 학생 화면에 바로 반영됩니다.')}
     catch(e){toast(e.message||'저장하지 못했습니다. 다시 시도해 주세요.',true)}finally{document.body.classList.remove('busy')}},
-  closeIfBg(d,el,e){if(e.target===el)closeModal()},close(){closeModal()},
+  closeIfBg(d,el,e){if(e.target===el){closeModal();if(UI.welcome)UI.welcome=null}},close(){closeModal();if(UI.welcome)UI.welcome=null},
   async logout(){await api.logout();W=null;UI.tab='home';UI.qs.clear();UI.selM.clear();UI.selB.clear();render()},
   async demoLogin(d){await api.login(d.id);await refresh()},
   demoReset(){Demo.seed();toast('예시 데이터를 처음 상태로 되돌렸습니다.');render()},
   loginMode(d){UI.loginMode=d.m;render()},
+  billOpen(){UI.billPlan=null;billModal()},
+  billPlan(d){UI.billPlan=d.p;billModal(d.p)},
+  billCopy(){try{navigator.clipboard.writeText(billText()).then(()=>toast('신청서를 복사했습니다. 운영사에 붙여 넣어 보내 주세요.')).catch(()=>toast('복사하지 못했습니다. 직접 선택해 주세요.',true))}catch(e){toast('복사하지 못했습니다.',true)}},
+  async billSend(){const g=id=>($('#'+id)||{}).value||'',p=billPick();
+    const r=await call('billing_request',{plan:p,contact:g('bContact'),biz_no:g('bBizNo'),biz_name:g('bBizName'),biz_owner:g('bBizOwner'),biz_addr:g('bBizAddr')},'결제 신청을 접수했습니다. 입금 계좌와 금액을 곧 안내드립니다.');
+    if(r){UI.billPlan=null;closeModal()}},
+  welcomeClose(){UI.welcome=null;closeModal()},
+  openGuide(){const a=(W&&W.academy)||{};const u='guides/parents.html?name='+encodeURIComponent(a.name||'')+'&code='+encodeURIComponent(a.code||'')+'&url='+encodeURIComponent(location.origin+location.pathname);window.open(u,'_blank')},
   async tab(d){UI.tab=d.t;UI.caveOn=false;UI.bt=null;UI.btFb=null;if(d.t==='house'){UI.hv='home';await Promise.all([loadHouse(),loadMap()])}if(d.t==='map')await loadMap();render();scrollTo(0,0)},async ttab(d){UI.ttab=d.t;if(d.t==='weekly')await loadWeekly();if(d.t==='map')await loadMap();if(d.t==='words')await loadWords();if(d.t==='items')await loadItemsAdmin();render()},
   async wkMove(d){UI.wk=Math.min(0,UI.wk+Number(d.d));await loadWeekly();render()},
   settle(d){call('settle',{students:[d.id],start:ymd(wkStart()),done:d.v==='1'},d.v==='1'?'입력 완료로 표시했습니다.':'미입력으로 되돌렸습니다.')},
@@ -2118,7 +2326,7 @@ const A={
   async quickGrant(){const n=UI.qs.size,r=await call('assign_missions',{students:[...UI.qs],activity:UI.qa,title:ACT[UI.qa][1],xp:null,due:today(),batch:uuid(),approve:true},r=>`${r.done}명 지급 완료`+(r.skipped?` · ${r.skipped}명 제외(스타터 미선택)`:''));if(r){UI.qs.clear();render()}},
   approveOne(d){call('decide_missions',{ids:[d.id],approve:true},'승인했습니다.')},cancelM(d){call('cancel_mission',{id:d.id},'미션을 삭제했습니다.')},
   copySum(){const t=[...document.querySelectorAll('#sumTxt .mi')].map(r=>r.innerText.replace(/\s+/g,' ').trim()).join('\n');navigator.clipboard.writeText(today()+' 몬스터 XP 승인\n'+t).then(()=>toast('요약을 복사했습니다.')).catch(()=>toast('복사하지 못했습니다. 직접 선택해 복사해 주세요.',true))},
-  copyUrl(){navigator.clipboard.writeText($('#acUrl').textContent).then(()=>toast('접속 주소를 복사했습니다.')).catch(()=>toast('복사하지 못했습니다. 주소를 직접 선택해 주세요.',true))},
+  copyUrl(){const el=$('#acUrl');const t=el?el.textContent:(location.origin+location.pathname+'?a='+((W&&W.academy&&W.academy.code)||''));navigator.clipboard.writeText(t).then(()=>toast('접속 주소를 복사했습니다.')).catch(()=>toast('복사하지 못했습니다. 주소를 직접 선택해 주세요.',true))},
   mine(d){UI.mine=d.v==='1';try{localStorage.setItem('mw_mine',UI.mine?'1':'0')}catch(e){}render()},openStu(d){openStudent(d.id)},
   revoke(d){modal(`<h2>지급 취소</h2><form class="stack" id="fRevoke" data-m="${d.m}" data-b="${d.b}"><p class="muted">해당 XP를 회수하고 취소 기록을 남깁니다. 레벨이 내려갈 수 있습니다.</p><label class="field">취소 사유<input id="rvWhy" maxlength="200" required placeholder="예: 다른 학생에게 잘못 지급"></label><div class="row end"><button type="button" class="btn" data-act="close">닫기</button><button class="btn p">지급 취소</button></div></form>`)},
   async setStage(d){if(await call('set_stage',{student:d.id,stage:d.s},`영어 역량 단계를 ${d.s}(으)로 변경했습니다.`))openStudent(d.id)},
@@ -2133,6 +2341,8 @@ const A={
 function keep(fn){const v={t:$('#aTitle')?.value,x:$('#aXp')?.value,d:$('#aDue')?.value};fn();if($('#aTitle')){$('#aTitle').value=v.t??'';if(v.x)$('#aXp').value=v.x;if(v.d)$('#aDue').value=v.d}}
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[role="button"][data-act]')){e.preventDefault();e.target.click()}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('fitR')&&UI.fit){UI.fit.v={...(UI.fit.v||{dx:0,dy:0,s:1,r:0}),[t.dataset.k]:+t.value};const pv=document.querySelector('.fitpv'),sp=SPECIES_SEED.find(x=>x.id===UI.fit.sp),it=itemOf(UI.fit.id);if(pv&&sp){W.fits=W.fits||{};const k=UI.fit.sp+'|'+UI.fit.st+'|'+UI.fit.id,old=W.fits[k];W.fits[k]=UI.fit.v;pv.innerHTML=gearOn(monsterSVG(sp,UI.fit.st),{species_id:sp.id,stage:UI.fit.st,gear:{[it.slot]:UI.fit.id}});if(old)W.fits[k]=old;else delete W.fits[k]}const b=t.parentElement.querySelector('b');if(b)b.textContent=(+t.value).toFixed(2)}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='oCode'){clearTimeout(_codeT);_codeT=setTimeout(()=>{if($('#oCode')===t)checkCode()},450)}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='oPreset')document.querySelectorAll('label.pkset').forEach(l=>{const i=l.querySelector('input');l.classList.toggle('on',!!(i&&i.checked))})});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=A[el.dataset.act];if(f)f(el.dataset,el,e)});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='allM'){const pm=W.missions.filter(m=>m.status==='requested');t.checked?pm.forEach(m=>UI.selM.add(m.id)):UI.selM.clear();render()}
@@ -2155,6 +2365,9 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   try{
     if(id==='fLogin'){document.body.classList.add('busy');await api.login($('#lId').value.trim().toLowerCase(),$('#lPw').value,$('#lAc').value);await refresh()}
     else if(id==='fTeacher'){document.body.classList.add('busy');await api.signupTeacher($('#tId').value.trim().toLowerCase(),$('#tPw').value,$('#tName').value.trim(),$('#tCode').value.trim(),$('#tAc').value);await refresh();toast('선생님 계정이 준비되었습니다.')}
+    else if(id==='fOpen'){document.body.classList.add('busy');const v=x=>($('#'+x)||{}).value||'',pe=document.querySelector('input[name=oPreset]:checked');
+      const r=await api.openAcademy({name:v('oName').trim(),code:v('oCode').trim().toLowerCase(),owner:v('oOwner').trim(),login:v('oId').trim().toLowerCase(),pw:v('oPw'),contact:v('oContact').trim(),preset:pe?pe.value:'general'});
+      UI.welcome=r;UI.loginMode='';await refresh();toast('학원이 열렸습니다. 14일 무료 체험이 시작됩니다.')}
     else if(id==='fBook'){if(await call('request_book',{title:$('#bTitle').value},'선생님께 완독 확인을 요청했습니다.'))0}
     else if(id==='fAssign'){const xp=Number($('#aXp').value);const r=await call('assign_missions',{students:[...UI.qs],activity:UI.qa,title:$('#aTitle').value.trim()||ACT[UI.qa][1],xp:Number.isFinite(xp)?xp:null,due:$('#aDue').value||today(),batch:uuid(),approve:false},r=>`${r.done}명에게 배정했습니다.`);if(r){UI.qs.clear();render()}}
     else if(id==='fSet'){const n=x=>Math.round(Number($(x).value));const e1=n('#sE1'),e2=n('#sE2');if(!(e1<e2&&e2<=n('#sMax')))return toast('진화 레벨은 Elite < Legend ≤ 최고 레벨 순서여야 합니다.',true);const eb=[n('#sB1'),n('#sB2')];const skA=$('#sSkAct').value,skD=n('#sSkDays');if(skA&&!(skD>=2&&skD<=60))return toast('연속 일수는 2~60일로 입력해 주세요.',true);const sk=skA?{[skA]:{days:skD,stone:$('#sSkStone').value}}:{};const B0={...DEF_SET.battle,...(W.set.battle||{})},bn=x=>Math.round(Number($(x).value));const btv={...B0,first_xp:bn('#bt_first_xp'),rewin_xp:bn('#bt_rewin_xp'),gate_xp:bn('#bt_gate_xp'),gate_rewin_xp:bn('#bt_gate_rewin_xp'),shard_first:bn('#bt_shard_first'),shard_rewin:bn('#bt_shard_rewin'),shard_gate:bn('#bt_shard_gate'),shards_per_stone:bn('#bt_per'),over_ratio:Math.max(0,Math.min(100,bn('#bt_over')))/100,

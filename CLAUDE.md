@@ -22,6 +22,7 @@
 - **실제 선생님 코드·service_role 키는 절대 커밋 금지.** (`schema.sql`의 `'EPL-CHANGE-ME'`는 자리표시자로 그대로 둔다.)
 
 ## 그 밖
+- **SaaS v1(학원 자체 개설·무료 체험·요금제 잠금)**: `supabase/migration_saas_v1.sql`. `schema.sql`을 다시 실행하면 이 파일이 바꾼 함수(`mw_claim_teacher`·`mw_activate_student`·`mw_power`)가 되돌아가므로, **schema.sql 실행 뒤에는 migration을 다시 실행**한다. 화면은 migration 전이면 체험 배너를 숨기고 학원 개설을 막는다(계정만 만들어지는 사고 방지).
 - 몬스터 그림은 임시 SVG. `mw_species.forms`의 `image_url`로 교체 가능.
 - 방 꾸미기 아이템 54종의 기본 그림은 `assets/items/`(임시 시안). 아이템 관리 화면에서 PNG를 올리면 `mw_shop_items.image_url`로 바뀐다. `SHOP_SEED`·`ITEM_META`(index.html)와 schema.sql의 아이템 기본 정보는 같아야 한다.
 - 화면 문구는 한국어, 과장 없는 차분한 톤.

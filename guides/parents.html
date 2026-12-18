@@ -42,7 +42,7 @@ li::marker{color:var(--sub)}
 </head>
 <body>
 <section class="sheet">
-  <div class="mast"><span class="org">EPL영어학원</span><span class="doc">가정통신문 · <span class="fill" style="border-bottom:1px solid #5B6386;display:inline-block;min-width:26mm">&nbsp;</span></span></div>
+  <div class="mast"><span class="org" id="orgName" contenteditable="true">○○영어학원</span><span class="doc">가정통신문 · <span class="fill" style="border-bottom:1px solid #5B6386;display:inline-block;min-width:26mm">&nbsp;</span></span></div>
 
   <h1>영어 학습 기록 프로그램<br>「MONSTER WORLD」 안내
     <small>매일의 영어 공부를 기록하고, 꾸준함을 눈으로 확인할 수 있도록 돕습니다.</small></h1>
@@ -52,15 +52,15 @@ li::marker{color:var(--sub)}
   <div>
     <h2><i>1</i>어떻게 운영되나요</h2>
     <div class="flow">
-      <div><b>① 학습</b>단어시험, 클래스카드, 원서 읽기, 북라이팅, 숙제 등</div>
+      <div><b>① 학습</b>단어시험, 원서 읽기, 북라이팅, 숙제 등</div>
       <div><b>② 기록</b>학생이 끝낸 활동을 앱에서 "다 했어요"로 남깁니다</div>
       <div><b>③ 확인</b>선생님이 실제로 했는지 확인한 뒤 승인합니다</div>
       <div><b>④ 성장</b>승인된 만큼 경험치가 쌓이고 캐릭터가 성장합니다</div>
     </div>
     <ul style="margin-top:2mm">
-      <li>교재 1권 완료, AR·NELT 레벨 상승처럼 <b>실력이 오른 순간</b>에는 큰 보상이 있습니다.</li>
-      <li>클래스카드를 <b>평일 7일 연속</b> 학습하면 특별 보상을 받습니다. 주말은 쉬어도 기록이 끊기지 않습니다.</li>
-      <li>쌓인 점수는 학원의 칭찬 포인트(칭찬모아)와 연계됩니다.</li>
+      <li>교재 1권 완료, 시험·레벨이 오른 순간처럼 <b>실력이 오른 때</b>에는 큰 보상이 있습니다.</li>
+      <li>학원이 정한 학습 활동을 <b>평일 7일 연속</b> 해내면 특별 보상을 받습니다. 주말은 쉬어도 기록이 끊기지 않습니다.</li>
+      <li>쌓인 점수는 학원이 정한 <b>보상 포인트</b>와 연계됩니다.</li>
     </ul>
   </div>
 
@@ -87,6 +87,7 @@ li::marker{color:var(--sub)}
       <li>계정은 선생님이 직접 만들어 드리며, 학생끼리는 서로의 학습 기록을 볼 수 없습니다.</li>
       <li>학원 지도 화면에는 친구들의 레벨 위치만 보이고, 이름 대신 <b>캐릭터 별명</b>이 표시됩니다.</li>
       <li>퇴원하면 계정 이용이 중지됩니다. 기록 삭제를 원하시면 학원으로 말씀해 주세요.</li>
+      <li>학습 기록 프로그램의 서버 운영은 학원이 판매사(이피엘북스토어)에 위탁하며, 학생 정보의 관리 주체는 학원입니다.</li>
     </ul>
   </div>
 
@@ -94,7 +95,7 @@ li::marker{color:var(--sub)}
     <div class="qr" id="qr"></div>
     <div>
       <p class="muted small">접속 주소</p>
-      <b class="url">classpoint.co.kr</b>
+      <b class="url" id="acUrl">classpoint.co.kr</b>
       <p class="small">학원 코드·아이디·비밀번호는 담당 선생님이 자녀에게 따로 알려 드립니다. 휴대폰 카메라로 왼쪽 QR 코드를 찍으면 바로 열립니다.</p>
     </div>
   </div>
@@ -103,11 +104,22 @@ li::marker{color:var(--sub)}
 
   <div class="sign">
     <span class="small muted">문의 <span class="fill">&nbsp;</span></span>
-    <span class="who">EPL영어학원 원장 드림</span>
+    <span class="who"><span id="orgName2" contenteditable="true">○○영어학원</span> 원장 드림</span>
   </div>
 </section>
 <script>
-try{const q=qrcode(0,'M');q.addData('https://classpoint.co.kr');q.make();document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}
+/* 학원 이름·접속 주소 채우기: ?name=학원이름&code=학원코드&url=https://... 로 열면 인쇄물이 학원 이름으로 나갑니다.
+   주소를 못 받았으면 화면에서 학원 이름을 눌러 직접 고쳐 쓸 수 있습니다. */
+try{
+  const Q=new URLSearchParams(location.search);
+  const nm=(Q.get('name')||'').trim(), code=(Q.get('code')||'').trim().toLowerCase(), base=(Q.get('url')||'').replace(/[?#].*$/,'');
+  if(nm){document.querySelectorAll('#orgName,#orgName2').forEach(e=>e.textContent=nm)}
+  let link=base||'https://classpoint.co.kr';
+  if(code)link+= (link.includes('?')?'&':'?')+'a='+encodeURIComponent(code);
+  const u=document.getElementById('acUrl');
+  if(u)u.textContent=(base?base.replace(/^https?:\/\//,''):'classpoint.co.kr')+(code?'/?a='+code:'');
+  const q=qrcode(0,'M');q.addData(link);q.make();document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+}catch(e){}
 </script>
 </body>
 </html>
