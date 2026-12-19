@@ -501,6 +501,11 @@ label.pkset .tiny{font-weight:400}
 .rw-stat{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .rw-gh{display:grid;gap:4px}
 .rw-gh .hint{font-size:13px;letter-spacing:.02em}
+.gh-guide{border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px 13px;font-size:12.5px;line-height:1.55;word-break:keep-all}
+.gh-guide .h{display:block;font-size:12.5px;margin-bottom:5px}
+.gh-guide ol{margin:0;padding-left:17px;display:grid;gap:4px}
+.gh-guide li::marker{color:var(--gold);font-weight:700}
+.gh-guide .alt{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--muted)}
 @media(max-width:520px){.tabs button{font-size:12.5px;padding:9px 2px;white-space:nowrap}}
 </style>
 </head>
@@ -2533,7 +2538,12 @@ const A={
   async rwCancelDo(d){closeModal();const r=await call('update_reward_order',{order:d.id,status:'cancelled'},'주문을 취소하고 포인트를 돌려줬습니다.');if(r){await loadRewardAdmin();render()}},
   async rwSend(d){document.body.classList.add('busy');try{const r=await api.giftishowSend({order_id:d.id});if(r&&r.ok){beep('ok');toast('기프티콘을 발송했습니다.'+(r.giftishow_tr_id?' ('+r.giftishow_tr_id+')':''))}else toast((r&&r.error)||'기프티콘 발송에 실패했습니다.',true)}catch(e){toast(e.message||'기프티콘 발송에 실패했습니다.',true)}finally{document.body.classList.remove('busy');await loadRewardAdmin();render()}},
   ghOpen(){const g=UI.rwGift||{};modal(`<h2>기프티쇼 비즈 API 연결 <button class="btn sm g" data-act="close">닫기</button></h2><form class="stack" id="fGh">
-    <div class="rw-note">기프티쇼 비즈(biz.giftishow.com)에서 발급받은 API 인증키 · 토큰 · 회원 ID · 발신번호를 넣어 주세요. 저장한 키는 다시 보여 주지 않고 끝 4자리만 표시해요.</div>
+    <div class="gh-guide"><b class="h">기프티쇼 비즈 연동 3단계</b><ol>
+      <li><b>biz.giftishow.com</b> 사업자 회원가입 후 아이들에게 줄 만큼 비즈머니 충전 (예: 3~5만 원)</li>
+      <li>기프티쇼 비즈 <b>API 연동/관리</b> 메뉴에서 <b>API 인증키(auth_key)</b> · <b>토큰(auth_token)</b> · <b>회원 ID(user_id)</b> 발급</li>
+      <li><b>발신번호(callback_no)</b> 등록 후 아래 4칸에 입력하고 저장</li>
+    </ol><p class="alt">연동 없이도 바로 쓸 수 있어요. 기프티콘은 카톡 선물하기 등으로 직접 보낸 뒤 주문 목록에서 <b>[지급 완료]</b>만 누르면 되고, 0원 자체 보상만으로도 운영됩니다.</p></div>
+    <div class="rw-note">기프티쇼 비즈에서 발급받은 API 인증키 · 토큰 · 회원 ID · 발신번호를 아래에 넣어 주세요. 저장한 키는 다시 보여 주지 않고 끝 4자리만 표시해요. 저장 후 보상 상점 화면의 [테스트 발송]으로 한 번 확인해 보세요.</div>
     <label class="field">API 인증키 (auth_key)<input id="ghKey" maxlength="200" autocomplete="off" placeholder="${g.has_auth_key?esc((g.auth_key_hint||'저장됨')+' 저장됨 · 바꿀 때만 입력'):'인증키'}"></label>
     <label class="field">토큰 (auth_token)<input id="ghTok" maxlength="2000" autocomplete="off" placeholder="${g.has_auth_token?esc((g.auth_token_hint||'저장됨')+' 저장됨 · 바꿀 때만 입력'):'토큰'}"></label>
     <div class="row"><label class="field" style="flex:1">회원 ID (user_id)<input id="ghUser" maxlength="60" value="${esc(g.user_id||'')}"></label><label class="field" style="flex:1">발신번호 (callback_no)<input id="ghCb" maxlength="20" value="${esc(g.callback_no||'')}" placeholder="예: 15886474"></label></div>
