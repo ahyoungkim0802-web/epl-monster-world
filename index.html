@@ -1303,9 +1303,10 @@ function header(){const me=W.me;return `<div class="top"><div class="brand"><b>M
   <div class="who"><span>${esc(me.display_name)}${me.role==='teacher'?' 선생님':''}</span><button class="btn sm g" data-act="logout">${DEMO?'역할 바꾸기':'로그아웃'}</button></div></div>`}
 function demoBar(){return DEMO?`<div class="demo"><b>체험 모드</b> · 예시 데이터이며 이 기기에만 저장됩니다. 실제 운영은 서버 연결 후 시작합니다.</div>`:''}
 function viewLogin(mode){
+  if(!DEMO&&_joinReady===null&&!UI.join)probeJoinReady();
   if(!DEMO&&UI.join){$('#app').innerHTML=demoBar()+viewJoin();return}
   if(mode==='open'&&!DEMO){$('#app').innerHTML=demoBar()+viewOpenAcademy();return}
-  if(mode==='apply'&&!DEMO){$('#app').innerHTML=demoBar()+viewApply();return}
+  if(mode==='apply'&&!DEMO&&_joinReady!==false){$('#app').innerHTML=demoBar()+viewApply();return}
   if(mode==='join'&&!DEMO){$('#app').innerHTML=demoBar()+viewJoinCode();return}
   if(!mode&&tcCode()&&!DEMO)mode='teacher';
   const trio=`<div class="trio">${SPECIES_SEED.slice(0,3).map((s,i)=>monsterSVG(s,[1,2,1][i])).join('')}</div>`;
@@ -1326,9 +1327,7 @@ function viewLogin(mode){
      <label class="field">비밀번호<input id="lPw" type="password" autocomplete="current-password" required></label>
      <button class="btn p">로그인</button><button type="button" class="btn sm g" data-act="loginMode" data-m="teacher">선생님 계정 만들기</button>
      <p class="tiny muted">학생은 학원 초대 링크(초대 코드)로 입학합니다 · 비밀번호 분실은 선생님께 <button type="button" class="btn sm g" data-act="loginMode" data-m="join" style="min-height:26px;padding:2px 8px;font-size:12px">초대 코드로 입학</button></p></form>
-     <div class="ownerbox"><div class="t">🏫 학원을 운영 중이신가요?</div>
-       <p>학원 코드·단어장·보상 상점을 <b>운영사가 세팅</b>해 열어 드립니다<br>월 19,000원 (학생 200명까지) · 신청 후 운영사가 확인해 연락드립니다</p>
-       <button type="button" class="btn p" data-act="loginMode" data-m="apply">학원 세팅 신청하기</button></div>`}
+     ${ownerBox()}`}
   $('#app').innerHTML=`${demoBar()}<div class="login"><div class="logo">${trio}<h1>MONSTER WORLD</h1><p>READ. BUILD. EVOLVE.</p></div>${body}</div>`;
 }
 
@@ -1362,6 +1361,17 @@ async function checkCode(){
   catch(e){msg.textContent='영문 소문자·숫자 3~12자';msg.style.color='var(--muted)'}
 }
 
+/* 마이그레이션 확인(1회): mw_join_info 가 있으면 새 신청 CTA, 없으면 기존 학원 열기 CTA 로 보여 줍니다 */
+let _joinReady=null;
+async function probeJoinReady(){if(_joinReady!==null)return;try{await api.rpc('join_info',{code:'',join:''});_joinReady=true}catch(e){_joinReady=false}if(_joinReady===false&&!W&&!UI.join)render()}
+function ownerBox(){
+  if(_joinReady===false)return `<div class="ownerbox"><div class="t">🏫 학원을 운영 중이신가요?</div>
+       <p>5분이면 열립니다 · <b>14일 무료</b> · 학생 10명까지<br>카드 등록 없음 · 이후 월 19,000원 (학생 200명까지)</p>
+       <button type="button" class="btn p" data-act="loginMode" data-m="open">학원 무료로 열기</button></div>`;
+  return `<div class="ownerbox"><div class="t">🏫 학원을 운영 중이신가요?</div>
+       <p>학원 코드·단어장·보상 상점을 <b>운영사가 세팅</b>해 열어 드립니다<br>월 19,000원 (학생 200명까지) · 신청 후 운영사가 확인해 연락드립니다</p>
+       <button type="button" class="btn p" data-act="loginMode" data-m="apply">학원 세팅 신청하기</button></div>`;
+}
 /* ================= 화면: 학원 세팅 신청 (운영사가 세팅해 드리는 모델) ================= */
 function viewApply(){
   return `<div class="login"><div class="logo"><h1>학원 세팅 신청</h1><p>운영사가 학원 코드·단어장·보상 상점을 세팅해 열어 드립니다</p></div>
@@ -1870,7 +1880,7 @@ function viewTeacher(){
   const stu=students(),sids=new Set(stu.map(p=>p.id)),pm=W.missions.filter(m=>m.status==='requested'&&sids.has(m.student_id)),pb=W.books.filter(b=>sids.has(b.student_id)),np=pm.length+pb.length,sum=Object.fromEntries(W.summary.map(s=>[s.student_id,s]));
   const tabs=[['approve','승인',np],['weekly','주간 정산'],['rewards','보상 상점',UI.rwAdmin?UI.rwAdmin.orders.filter(o=>o.status==='pending').length:0],['students','학생'],['map','마을 지도'],['missions','미션 배정'],['words','단어장'],['ledger','XP 내역'],['settings','기준 설정']];
   if(dexAdminOk())tabs.push(['dexadmin','도감 관리'],['items','아이템 관리']);
-  if(dexAdminOk()&&!DEMO)tabs.push(['onboarding','학원 세팅']);
+  if(dexAdminOk()&&!DEMO&&_joinReady!==false)tabs.push(['onboarding','학원 세팅']);
   let main='';
   if(UI.ttab==='approve'){
     const t0=today(),tl=W.ledger.filter(l=>ymd(l.created_at)===t0&&l.kind==='grant'),by={};for(const l of tl){(by[l.student_id]=by[l.student_id]||{n:0,x:0}).n++;by[l.student_id].x+=l.amount}
