@@ -110,3 +110,59 @@ select code, (select count(*) from mw_reward_items i where i.academy_id = a.id) 
 select * from mw_giftishow_get();       -- 키 원문 없이 힌트만
 select * from mw_reward_admin();
 ```
+
+---
+
+# supabase/migration_onboarding_admin.sql — 학원 세팅 자동화(온보딩 어드민) · Phase 1
+
+**셀프 온보딩을 대신하는 '운영사가 세팅해 주는' 모델**입니다. EPL 학원의 단어장·보상 상점·기준 설정을
+**표준 세팅 템플릿** 하나로 복사해 두고, 구매자 신청이 들어오면 **승인 한 번**으로 새 학원에 그대로 복사합니다.
+`schema.sql` → `migration_saas_v1.sql` → `migration_gifticon_shop.sql` → (`os_allinone.sql`) → 이 파일 순서로 SQL Editor 에서 실행하세요.
+
+| 구분 | 내용 |
+|---|---|
+| 템플릿 | `mw_setup_templates`(키 `epl_standard` · 설정 JSON) · `mw_setup_template_words`(단어) · `mw_setup_template_rewards`(보상 상품). `mw_ops_template_snapshot('epl')` 이 EPL 학원의 현재 데이터를 **읽어서** 복사(원본 불변). 원본에 보상이 없으면 추천 0원 3종으로 채움 |
+| 신청 | `mw_onboarding_applications` — 학원명·원장명·연락처·학생 수·희망 코드·참고 · 상태(pending/approved/rejected/failed) · academy_code · error_step · error_message · result |
+| 초대 | `mw_academy_secrets.join_code`(학생 초대 코드 · 선생님 코드와 별개) |
+| 함수(anon) | `mw_apply_inquiry(학원명, 원장명, 연락처, 학생수, 희망코드, 메모)` · `mw_join_info(학원코드, 초대코드)` |
+| 함수(본사 원장) | `mw_ops_onboarding_list` · `mw_ops_onboarding_approve(id, code)` · `mw_ops_onboarding_reject(id)` · `mw_ops_template_get` · `mw_ops_template_snapshot(from_code, name)` · `mw_ops_template_reward_save(id, data)` · `mw_ops_template_reward_delete(id)` · `mw_ops_template_reward_seed()` |
+| 함수(선생님/원장) | `mw_join_student(초대코드, 이름)` · `mw_join_link_get()` · `mw_join_code_reset()`(원장) |
+
+## 승인 한 번이 하는 일 (`mw_ops_onboarding_approve` — 한 트랜잭션)
+
+1. `code` 학원 코드 확인(비우면 `mw`+5자 자동 생성 · 희망 코드가 있으면 그것)
+2. `template` 표준 템플릿 확인(없거나 비어 있으면 실패)
+3. `academy` 새 학원 생성 — plan `standard`(학생 200명 · 월 19,000원) · billing_status `active` · preset `epl`
+4. `secrets` 선생님 코드(8자) · 학생 초대 코드(8자) 발급
+5. `words` 템플릿 단어 → `mw_words` 복사
+6. `rewards` 템플릿 보상 → `mw_reward_items` 복사
+7. `settings` 템플릿 설정 → `mw_settings` 복사
+8. `finish` 신청 행 `approved` · `result`(개수) 기록 · 감사로그
+
+중간에 실패하면 그 안의 변경(학원·시크릿·단어·보상·설정)은 **전부 롤백**되고, 신청 행에
+`status='failed'` · `error_step`(위 영어 키) · `error_message` 만 남깁니다. 화면은 멈춘 단계를 보여 주고 **[다시 시도]**를 제공합니다.
+
+## 템플릿 → 학원 복사 원칙
+- 복사 후 서로 독립: 템플릿을 고치거나 다시 만들어도 이미 세팅한 학원의 단어·보상·설정은 바뀌지 않습니다.
+- EPL 학원(코드 `epl`, `is_owner=true`)은 읽기만 합니다.
+- 이 파일에는 단어 데이터가 없습니다(실행 시점에 DB 안에서만 복사).
+
+## 화면
+- 본사 원장(EPL 원장 계정) 로그인 → 선생님 화면 **「학원 세팅」** 탭: 승인 대기 / 실패(멈춘 단계) / 세팅 완료(학원 코드·선생님 링크·학생 초대 링크 복사) / 표준 세팅 템플릿(다시 만들기·보상 편집).
+- 로그인 화면 **「학원 세팅 신청하기」**(anon `mw_apply_inquiry`) → 신청 접수 → 어드민 '승인 대기'에 쌓임.
+- **선생님 링크** `/?a=학원코드&c=선생님코드` → 「선생님 계정 만들기」 폼에 코드가 미리 채워짐 → 첫 계정이 원장(is_admin).
+- **학생 초대 링크** `/?a=학원코드&j=초대코드` → 이름·아이디·비밀번호만 정하면 바로 입학(`mw_join_student`, 담당 선생님=원장, 단어장 시작 위치 자동 1권 1Unit). 학생 탭에서 링크 복사·재발급(원장).
+- 마이그레이션 전 화면: 신청 폼은 "준비 중" 안내, 「학원 세팅」 탭을 열면 서버 반영 전 안내가 보입니다.
+
+## 확인 쿼리
+
+```sql
+select key, name, version, updated_at from mw_setup_templates;
+select count(*) from mw_setup_template_words;   select title, cost_points, reward_type from mw_setup_template_rewards;
+select academy_name, status, academy_code, error_step, error_message from mw_onboarding_applications order by created_at desc;
+-- 본사 원장 세션
+select mw_ops_onboarding_list();
+select join_code is not null as has_join_code from mw_academy_secrets s join mw_academies a on a.id=s.academy_id where a.code='epl';
+```
+
+> `schema.sql` 을 다시 실행하면 맨 끝 권한 부여가 anon 권한을 회수하므로, 그 뒤에는 이 파일도 다시 실행하세요(`mw_apply_inquiry` · `mw_join_info` anon 권한).
