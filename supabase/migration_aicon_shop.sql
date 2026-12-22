@@ -92,6 +92,7 @@ alter table public.mw_reward_items add column if not exists aicon_coupon_id     
 alter table public.mw_reward_items add column if not exists aicon_coupon_name    text not null default '';
 alter table public.mw_reward_items add column if not exists aicon_price          int;                    -- 액면가(원)
 alter table public.mw_reward_items add column if not exists aicon_purchase_price int;                    -- 실구매가(원) — 예치금 차감액
+alter table public.mw_reward_items add column if not exists aicon_image_url      text;                   -- 쿠폰 사진 주소(https) — 학생 상점에 표시
 alter table public.mw_reward_items drop constraint if exists mw_reward_items_aicon_price_check;
 alter table public.mw_reward_items add constraint mw_reward_items_aicon_price_check
   check (aicon_price is null or (aicon_price >= 0 and aicon_price <= 10000000));
@@ -344,7 +345,7 @@ begin
           'id', i.id, 'title', i.title, 'description', i.description, 'cost_points', i.cost_points,
           'reward_type', i.reward_type, 'giftishow_goods_code', i.giftishow_goods_code,
           'aicon_coupon_id', i.aicon_coupon_id, 'aicon_coupon_name', i.aicon_coupon_name,
-          'aicon_price', i.aicon_price, 'aicon_purchase_price', i.aicon_purchase_price,
+          'aicon_price', i.aicon_price, 'aicon_purchase_price', i.aicon_purchase_price, 'aicon_image_url', i.aicon_image_url,
           'stock', i.stock, 'sort', i.sort) order by i.sort, i.created_at)
         from public.mw_reward_items i
        where i.academy_id = v_ac and i.is_active), '[]'::jsonb),
@@ -451,7 +452,7 @@ begin
           'id', i.id, 'title', i.title, 'description', i.description, 'cost_points', i.cost_points,
           'reward_type', i.reward_type, 'giftishow_goods_code', i.giftishow_goods_code,
           'aicon_coupon_id', i.aicon_coupon_id, 'aicon_coupon_name', i.aicon_coupon_name,
-          'aicon_price', i.aicon_price, 'aicon_purchase_price', i.aicon_purchase_price,
+          'aicon_price', i.aicon_price, 'aicon_purchase_price', i.aicon_purchase_price, 'aicon_image_url', i.aicon_image_url,
           'stock', i.stock, 'is_active', i.is_active, 'seed_key', i.seed_key, 'sort', i.sort,
           'created_at', i.created_at) order by i.sort, i.created_at)
         from public.mw_reward_items i where i.academy_id = v_ac), '[]'::jsonb),
@@ -478,14 +479,14 @@ language plpgsql security definer set search_path = public as $$
 declare v_ac uuid := mw_my_academy(); d jsonb := coalesce(p_data, '{}'::jsonb);
         it public.mw_reward_items; v_id uuid;
         v_title text; v_desc text; v_cost int; v_type text; v_code text;
-        v_coupon text; v_cname text; v_aprice int; v_pprice int;
+        v_coupon text; v_cname text; v_aprice int; v_pprice int; v_img text;
         v_stock int; v_active boolean; v_sort int;
 begin
   perform mw_need_teacher();
   if jsonb_typeof(d) <> 'object' or exists (
        select 1 from jsonb_object_keys(d) k
         where k not in ('title','description','cost_points','reward_type','giftishow_goods_code',
-                        'aicon_coupon_id','aicon_coupon_name','aicon_price','aicon_purchase_price',
+                        'aicon_coupon_id','aicon_coupon_name','aicon_price','aicon_purchase_price','aicon_image_url',
                         'stock','is_active','sort')) then
     raise exception '고칠 수 없는 항목이 있습니다.';
   end if;
@@ -515,7 +516,7 @@ begin
   v_type := coalesce(case when d ? 'reward_type' then d ->> 'reward_type' else it.reward_type end, 'custom');
   if v_type not in ('custom', 'giftishow', 'aicon') then raise exception '보상 종류가 올바르지 않습니다.'; end if;
 
-  v_code := null; v_coupon := null; v_cname := ''; v_aprice := null; v_pprice := null;
+  v_code := null; v_coupon := null; v_cname := ''; v_aprice := null; v_pprice := null; v_img := null;
   if v_type = 'giftishow' then
     v_code := nullif(btrim(coalesce(case when d ? 'giftishow_goods_code' then d ->> 'giftishow_goods_code'
                                           else it.giftishow_goods_code end, '')), '');
@@ -532,6 +533,10 @@ begin
                                    else it.aicon_coupon_name end, ''));
     if char_length(v_cname) > 80 then raise exception '쿠폰 이름이 너무 깁니다.'; end if;
     if v_cname = '' then v_cname := v_title; end if;
+    v_img := nullif(btrim(coalesce(case when d ? 'aicon_image_url' then d ->> 'aicon_image_url' else it.aicon_image_url end, '')), '');
+    if v_img is not null and (char_length(v_img) > 1000 or v_img !~ '^https://[^[:space:]"''<>]+$') then
+      raise exception '쿠폰 사진 주소가 올바르지 않습니다.';
+    end if;
 
     if d ? 'aicon_price' then
       if coalesce(d ->> 'aicon_price', '') !~ '^[0-9]{1,8}$' then raise exception '에이콘 쿠폰 가격이 올바르지 않습니다.'; end if;
@@ -578,10 +583,10 @@ begin
 
   if p_id is null then
     insert into public.mw_reward_items(academy_id, title, description, cost_points, reward_type,
-          giftishow_goods_code, aicon_coupon_id, aicon_coupon_name, aicon_price, aicon_purchase_price,
+          giftishow_goods_code, aicon_coupon_id, aicon_coupon_name, aicon_price, aicon_purchase_price, aicon_image_url,
           stock, is_active, sort, created_by)
     values (v_ac, v_title, v_desc, v_cost, v_type,
-          v_code, v_coupon, v_cname, v_aprice, v_pprice,
+          v_code, v_coupon, v_cname, v_aprice, v_pprice, v_img,
           v_stock, v_active, v_sort, auth.uid())
     returning id into v_id;
   else
@@ -589,7 +594,7 @@ begin
     update public.mw_reward_items set
       title = v_title, description = v_desc, cost_points = v_cost, reward_type = v_type,
       giftishow_goods_code = v_code, aicon_coupon_id = v_coupon, aicon_coupon_name = v_cname,
-      aicon_price = v_aprice, aicon_purchase_price = v_pprice,
+      aicon_price = v_aprice, aicon_purchase_price = v_pprice, aicon_image_url = v_img,
       stock = v_stock, is_active = v_active, sort = v_sort, updated_at = now()
      where id = v_id and academy_id = v_ac;
   end if;
