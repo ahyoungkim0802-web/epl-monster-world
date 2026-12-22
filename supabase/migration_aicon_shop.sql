@@ -143,6 +143,12 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select balance from public.mw_academy_credits where academy_id = p_academy), 0);
 $$;
 
+-- 본사 학원(is_owner)은 예치금 없이 에이콘 크레딧만으로 발송합니다(잔액 확인·차감 없음).
+create or replace function mw_credit_exempt(p_academy uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_owner from public.mw_academies where id = p_academy), false);
+$$;
+
 
 -- ---------------------------------------------------------------------
 -- ⑨ 서버 전용(service_role) — Edge Function aicon-send 가 부르는 예치금 차감 · 환불
@@ -166,7 +172,7 @@ begin
     return jsonb_build_object('ok', true, 'already', true, 'charged', 0, 'balance', mw_credit_balance(p_academy));
   end if;
 
-  if p_amount = 0 then
+  if p_amount = 0 or mw_credit_exempt(p_academy) then   -- 0원 쿠폰 또는 본사 학원: 예치금을 움직이지 않음
     update public.mw_reward_orders set deposit_charged = 0, deposit_status = 'charged', updated_at = now() where id = p_order;
     return jsonb_build_object('ok', true, 'charged', 0, 'balance', mw_credit_balance(p_academy));
   end if;
@@ -354,7 +360,7 @@ begin
 end $$;
 
 -- 학생: 보상 교환(포인트 차감 · 주문 생성). 기프티쇼 · 에이콘 기프티콘 상품은 휴대폰 번호 필수.
---   에이콘 상품은 학원 예치금 잔액이 실구매가 이상일 때만 교환할 수 있습니다(발송 시점에도 다시 원자적으로 확인).
+--   에이콘 상품은 학원 예치금 잔액이 실구매가 이상일 때만 교환할 수 있습니다(발송 시점에도 다시 원자적으로 확인). 본사 학원은 확인하지 않습니다.
 create or replace function mw_redeem_reward(p_item uuid, p_phone text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid(); v_ac uuid := mw_my_academy();
@@ -388,7 +394,7 @@ begin
       raise exception '이 상품에는 에이콘 쿠폰이 연결되어 있지 않습니다. 원장님께 알려 주세요.';
     end if;
     v_need := coalesce(it.aicon_purchase_price, it.aicon_price, 0);
-    if mw_credit_balance(v_ac) < v_need then
+    if not mw_credit_exempt(v_ac) and mw_credit_balance(v_ac) < v_need then
       raise exception '학원 기프티콘 예치금이 부족해요. 선생님께 알려 주세요.';
     end if;
   else
@@ -436,7 +442,8 @@ begin
     'can_manage', mw_is_admin(),
     'giftishow', mw_giftishow_summary(v_ac),
     'credit', jsonb_build_object('balance', coalesce(c.balance, 0), 'total_charged', coalesce(c.total_charged, 0),
-                                 'total_used', coalesce(c.total_used, 0), 'updated_at', c.updated_at),
+                                 'total_used', coalesce(c.total_used, 0), 'updated_at', c.updated_at,
+                                 'exempt', mw_credit_exempt(v_ac)),
     'aicon', jsonb_build_object('is_enabled', coalesce(s.is_enabled, true), 'send_mode', coalesce(s.send_mode, 'alimtalk'),
                                 'sender_name', coalesce(s.sender_name, '몬스터월드')),
     'items', coalesce((
@@ -658,7 +665,7 @@ begin
     select p.oid::regprocedure as sig, p.proname
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public'
-       and p.proname in ('mw_credit_balance', 'mw_aicon_credit_take', 'mw_aicon_credit_refund',
+       and p.proname in ('mw_credit_balance', 'mw_credit_exempt', 'mw_aicon_credit_take', 'mw_aicon_credit_refund',
                          'mw_aicon_settings_get', 'mw_aicon_settings_save',
                          'mw_credit_owner_list', 'mw_credit_owner_adjust',
                          'mw_reward_shop', 'mw_redeem_reward', 'mw_reward_admin',
