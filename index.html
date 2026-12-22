@@ -1325,8 +1325,10 @@ function viewLogin(mode){
      <button class="btn p">계정 만들기</button><button type="button" class="btn g" data-act="loginMode" data-m="">로그인으로 돌아가기</button></form>`}
   else{body=`<form class="card stack" id="fLogin"><label class="field">학원 코드<input id="lAc" autocapitalize="none" autocomplete="organization" value="${esc(acCode())}" placeholder="학원에서 알려 준 코드" required></label><label class="field">아이디<input id="lId" autocomplete="username" autocapitalize="none" required></label>
      <label class="field">비밀번호<input id="lPw" type="password" autocomplete="current-password" required></label>
-     <button class="btn p">로그인</button><button type="button" class="btn sm g" data-act="loginMode" data-m="teacher">선생님 계정 만들기</button>
-     <p class="tiny muted">학생은 학원 초대 링크(초대 코드)로 입학합니다 · 비밀번호 분실은 선생님께 <button type="button" class="btn sm g" data-act="loginMode" data-m="join" style="min-height:26px;padding:2px 8px;font-size:12px">초대 코드로 입학</button></p></form>
+     <button class="btn p">로그인</button>
+     <button type="button" class="btn" data-act="loginMode" data-m="join">처음이에요 · 학생 입학하기 (초대 코드)</button>
+     <button type="button" class="btn sm g" data-act="loginMode" data-m="teacher">선생님 계정 만들기</button>
+     <p class="tiny muted">학원에서 받은 초대 링크를 열면 바로 입학할 수 있어요 · 비밀번호를 잊었다면 선생님께 말씀해 주세요</p></form>
      ${ownerBox()}`}
   $('#app').innerHTML=`${demoBar()}<div class="login"><div class="logo">${trio}<h1>MONSTER WORLD</h1><p>READ. BUILD. EVOLVE.</p></div>${body}</div>`;
 }
