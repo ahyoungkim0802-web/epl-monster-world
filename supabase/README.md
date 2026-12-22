@@ -166,3 +166,51 @@ select join_code is not null as has_join_code from mw_academy_secrets s join mw_
 ```
 
 > `schema.sql` 을 다시 실행하면 맨 끝 권한 부여가 anon 권한을 회수하므로, 그 뒤에는 이 파일도 다시 실행하세요(`mw_apply_inquiry` · `mw_join_info` anon 권한).
+
+---
+
+# supabase/migration_aicon_shop.sql — 에이콘(aicon) 보상 상점 · '칭찬모아 모델'
+
+`schema.sql` → `migration_saas_v1.sql` → `migration_gifticon_shop.sql` → `migration_onboarding_admin.sql` → **이 파일** 순서로 SQL Editor 에서 한 번에 실행하세요(여러 번 실행해도 안전).
+`schema.sql` 을 다시 실행했다면 **saas_v1 → gifticon_shop → onboarding_admin → aicon_shop 순서로 모두 다시** 실행하세요.
+
+**구조 = 본사 마스터 키 1개 + 학원별 예치금 차감** (칭찬모아와 같은 모델)
+- 본사(EPL 학원 · `is_owner`)가 에이콘 API 키 1개를 Edge Function 시크릿 `AICON_API_KEY` 에 두고, 학원별 예치금을 충전·관리합니다.
+- 각 학원은 자기 예치금 한도 안에서 학생에게 에이콘 쿠폰(기프티콘)을 발송합니다. 학원은 에이콘에 따로 가입하지 않습니다.
+
+| 구분 | 내용 |
+|---|---|
+| 테이블 | `mw_aicon_settings` (발송 사용·방식·발신자명 — **키는 저장하지 않음**) · `mw_academy_credits` (학원별 예치금 잔액·누계) · `mw_credit_ledger` (예치금 원장 `charge`/`deduct`/`refund`/`adjust`) |
+| 컬럼 | `mw_reward_items`·`mw_reward_orders` 에 `aicon_coupon_id` `aicon_coupon_name` `aicon_price`(액면가) `aicon_purchase_price`(실구매가=차감액) · 주문에 `aicon_issuance_id` `aicon_order_number` `aicon_coupon_status` `aicon_message_status` `aicon_view_url` `deposit_charged` `deposit_status` (`none/charged/refunded/test`) · `reward_type='aicon'` · 주문 `status='processing'` |
+| RPC(학생) | `mw_reward_shop()` · `mw_redeem_reward(상품, 번호)` — 에이콘 상품은 **학원 예치금 ≥ 실구매가** 일 때만 교환 |
+| RPC(선생님) | `mw_reward_admin()` (내 학원 예치금 `credit` 포함) · `mw_reward_item_save` (에이콘 쿠폰 필드) · `mw_update_reward_order` (취소 시 차감된 예치금 자동 환불) |
+| RPC(본사) | `mw_credit_owner_list()` · `mw_credit_owner_adjust(학원, 금액±, 메모)` · `mw_aicon_settings_get()` · `mw_aicon_settings_save(p_data)` |
+| RPC(서버 전용) | `mw_aicon_credit_take` · `mw_aicon_credit_refund` — `service_role`(Edge Function)만 실행 · 주문 행 잠금 + 잔액 확인을 한 트랜잭션으로 |
+| Edge Function | `supabase/functions/aicon-send/index.ts` — `AICON_API_KEY` 로 에이콘 API 호출(카탈로그·발송·발급 조회·재발송·잔액) |
+| 화면 | 선생님 「보상 상점」: 에이콘 예치금 잔액·연결 상태 · 상품에 「에이콘 기프티콘」 종류 + 쿠폰 찾기 · 주문 **[에이콘 발송] → [발송 결과 확인]**. 본사 원장 「예치금 관리」 탭: 학원별 충전·조정 · 예치금 원장 · 에이콘 계정 잔액·발송 설정·테스트 발송 |
+
+## 예치금 차감 규칙
+- `AICON_API_KEY` 가 `live_sk_...` 일 때만 차감합니다. 테스트 키(`test_sk_...`)는 실제 발송·크레딧 차감이 없으므로 예치금 원장도 움직이지 않습니다(`deposit_status='test'`).
+- 발송 요청 전 `mw_aicon_credit_take` 가 잔액을 확인하고 차감한 뒤 에이콘에 알림톡(또는 문자)을 보냅니다. 잔액 부족이면 `402 INSUFFICIENT_DEPOSIT` · 주문 `failed`.
+- 에이콘 응답이 실패(4xx/5xx)했거나 나중에 발송 실패(`message.status=FAILED` · `coupon.status=CANCELED/FAIL`)로 확인되면 `mw_aicon_credit_refund` 가 차감액을 되돌립니다. 주문별 차감·환불 합계로 중복을 막으므로 실패 후 다시 발송하면 새로 차감합니다.
+- 발송은 비동기(202 Accepted)입니다. 결과는 `{action:'status'}` → `GET /v1/coupons/issued?orderId=<주문id>` 로 확인하며, `SENT` 면 `fulfilled` 로 반영합니다(반영까지 최대 3분).
+
+## 적용 순서 (1회)
+1. Supabase → SQL Editor → `migration_aicon_shop.sql` 전체 붙여넣고 Run
+2. Edge Function 배포 · 시크릿 등록
+   ```bash
+   supabase functions deploy aicon-send --project-ref <ref>
+   supabase secrets set AICON_API_KEY=test_sk_...     # 검증 후 live_sk_... 로 교체
+   ```
+3. `index.html` 배포 (선생님 「보상 상점」·본사 「예치금 관리」 탭)
+4. 본사 원장 로그인 → 「예치금 관리」에서 각 학원 예치금 충전 → 「보상 상점」에서 에이콘 상품 등록
+
+## 확인 쿼리
+
+```sql
+select table_name from information_schema.tables where table_name in ('mw_aicon_settings','mw_academy_credits','mw_credit_ledger');
+select conname, pg_get_constraintdef(oid) from pg_constraint where conname in ('mw_reward_items_reward_type_check','mw_reward_orders_status_check','mw_reward_orders_deposit_status_check');
+-- 본사 원장 세션
+select mw_credit_owner_list();
+select mw_credit_owner_adjust((select id from mw_academies where is_owner limit 1), 50000, '운영 테스트 충전');
+```
