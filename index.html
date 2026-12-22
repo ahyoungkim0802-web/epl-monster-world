@@ -1826,7 +1826,10 @@ function viewRewardAdmin(){
 }
 /* v2.33 본사 예치금 관리(본사 원장 전용): 학원별 예치금 충전·조회 · 에이콘 계정·발송 설정 */
 async function loadCredits(){try{const r=await api.rpc('credit_owner_list');UI.creditAdmin=r||null}catch(e){UI.creditAdmin={error:e.message||'불러오지 못했습니다.',academies:[],ledger:[],settings:{}}}
-  try{UI.creditAccount=await api.aiconSend({action:'account'})}catch(e){UI.creditAccount={ok:false,error:e.message||'에이콘 계정을 확인하지 못했습니다.'}}}
+  loadCreditAccount()}   /* 에이콘 응답은 느릴 수 있어 기다리지 않고, 오면 그 칸만 바꾼다 */
+async function loadCreditAccount(){let a;try{a=await api.aiconSend({action:'account'})}catch(e){a={ok:false,error:e.message||'에이콘 계정을 확인하지 못했습니다.'}}
+  if(!W)return;UI.creditAccount=a;const el=$('#aiAcc'),bt=$('#aiTestBtn');if(el)el.innerHTML=creditAccHTML(a);if(bt)bt.disabled=!a.ok}
+const creditAccHTML=acc=>!acc?'<span class="pill gray">확인 중…</span><span class="tiny muted">에이콘 계정 잔액을 불러오고 있어요.</span>':acc.ok?`<span class="pill ${acc.mode==='live'?'ok':'wait'}">${acc.mode==='live'?'라이브 키 · 실제 발송/과금':'테스트 키 · 실제 발송 없음'}</span><span class="tiny muted">에이콘 크레딧 잔액 <b class="num">${(Number((acc.balance||{}).balance)||0).toLocaleString()}원</b> · 누적 충전 ${(Number((acc.balance||{}).totalCharged)||0).toLocaleString()} · 사용 ${(Number((acc.balance||{}).totalConsumed)||0).toLocaleString()}</span>`:`<span class="pill no">계정 확인 실패</span><span class="tiny muted">${esc(acc.error||'')}</span>`;
 function viewCredits(){
   const R=UI.creditAdmin;if(!R)return '<div class="empty">불러오는 중…</div>';
   if(R.error)return `<div class="card"><div class="empty">예치금 정보를 불러오지 못했습니다.<br><span class="tiny muted">${esc(R.error)}</span><br><span class="tiny muted">migration_aicon_shop.sql 을 실행했는지 확인해 주세요.</span></div></div>`;
@@ -1834,12 +1837,12 @@ function viewCredits(){
   const KL={charge:['충전','ok'],deduct:['차감','wait'],refund:['환불','gray'],adjust:['조정','no']};
   return `<div class="stack">
    <section class="card stack"><h3>에이콘 계정 <small>본사 마스터 키 · AICON_API_KEY</small></h3>
-     <div class="rw-stat">${acc.ok?`<span class="pill ${acc.mode==='live'?'ok':'wait'}">${acc.mode==='live'?'라이브 키 · 실제 발송/과금':'테스트 키 · 실제 발송 없음'}</span><span class="tiny muted">에이콘 크레딧 잔액 <b class="num">${(Number((acc.balance||{}).balance)||0).toLocaleString()}원</b> · 누적 충전 ${(Number((acc.balance||{}).totalCharged)||0).toLocaleString()} · 사용 ${(Number((acc.balance||{}).totalConsumed)||0).toLocaleString()}</span>`:`<span class="pill no">계정 확인 실패</span><span class="tiny muted">${esc(acc.error||'')}</span>`}</div>
+     <div class="rw-stat" id="aiAcc">${creditAccHTML(UI.creditAccount)}</div>
      <form class="stack" id="fAiSet"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
        <label class="field" style="flex:1;min-width:180px">발신자명 <small class="tiny muted">알림톡 #{발신자명}</small><input id="aiName" maxlength="40" value="${esc(st.sender_name||'몬스터월드')}"></label>
        <label class="field" style="flex:1;min-width:180px">발송 방식<select id="aiMode"><option value="alimtalk" ${st.send_mode!=='text'?'selected':''}>카카오 알림톡 (실패 시 문자)</option><option value="text" ${st.send_mode==='text'?'selected':''}>문자(LMS) · 사용 신청 필요</option></select></label>
        <label class="row" style="gap:6px;align-items:center;padding-bottom:8px"><input type="checkbox" id="aiOn" ${st.is_enabled!==false?'checked':''}><span class="tiny">에이콘 발송 사용</span></label>
-     </div><div class="row end" style="gap:6px"><button type="button" class="btn sm" data-act="crTestOpen" ${acc.ok?'':'disabled'}>테스트 발송</button><button class="btn p sm">설정 저장</button></div></form>
+     </div><div class="row end" style="gap:6px"><button type="button" class="btn sm" id="aiTestBtn" data-act="crTestOpen" ${acc.ok?'':'disabled'}>테스트 발송</button><button class="btn p sm">설정 저장</button></div></form>
      <p class="tiny muted">API 키는 Edge Function 시크릿 <b>AICON_API_KEY</b> 에만 있고 화면·DB에는 저장하지 않아요. 테스트 키로 먼저 검증하고, 준비되면 라이브 키(live_sk_...)로 바꿔면 실제로 발송돼요.</p>
    </section>
    <section class="card stack"><h3>학원별 예치금 <small>${acs.length}개 학원 · 충전한 만큼 그 학원이 기프티콘을 보낼 수 있어요</small></h3>
@@ -2062,7 +2065,9 @@ function viewTeacher(){
       <p class="tiny muted" style="margin-top:12px">활동 기록이 있는 학생 ${act.length}명 기준입니다. 첫 진화가 6~10주, 최고 레벨이 1년 안팎이 되도록 레벨당 필요 XP를 조정하는 것을 권장합니다.</p>
       <div class="note" style="margin-top:12px">영어 역량 단계는 XP와 무관하며, 학생 상세 화면에서 선생님이 직접 변경합니다.</div></section></div></div>`;
   }
+  const tsx=($('.ttabs')||{}).scrollLeft||0;   /* 다시 그려도 탭 줄 위치 유지 */
   $('#app').innerHTML=`${demoBar()}<div class="wrap">${header()}${billBar()}<div class="ttabs">${tabs.map(([k,v,n])=>`<button class="${UI.ttab===k?'on':''}" data-act="ttab" data-t="${k}">${v}${n?`<em>${n}</em>`:''}</button>`).join('')}</div><div class="row" style="gap:6px;margin:-4px 0 12px"><button class="ck ${mineOn()?'on':''}" data-act="mine" data-v="1">내 담당 학생</button><button class="ck ${mineOn()?'':'on'}" data-act="mine" data-v="0">전체 학생</button></div>${main}</div>`;
+  if(tsx)$('.ttabs').scrollLeft=tsx;
   if(UI.welcome)welcomeModal();
 }
 const MAP_P=[[200,612],[132,588],[110,544],[166,502],[268,482],[306,440],[252,394],[152,378],[100,336],[148,284],[254,268],[306,226],[252,174],[150,160],[104,118],[168,66]];
@@ -2720,7 +2725,7 @@ const A={
     if(r){UI.billPlan=null;closeModal()}},
   welcomeClose(){UI.welcome=null;closeModal()},
   openGuide(){const a=(W&&W.academy)||{};const u='guides/parents.html?name='+encodeURIComponent(a.name||'')+'&code='+encodeURIComponent(a.code||'')+'&url='+encodeURIComponent(location.origin+location.pathname);window.open(u,'_blank')},
-  async tab(d){UI.tab=d.t;UI.caveOn=false;UI.bt=null;UI.btFb=null;if(d.t==='house'){UI.hv='home';await Promise.all([loadHouse(),loadMap()])}if(d.t==='map')await loadMap();if(d.t==='rewards'&&W&&W.me&&W.me.role==='student'){try{W.rewards=await api.rpc('reward_shop')||W.rewards}catch(e){}}render();scrollTo(0,0)},async ttab(d){UI.ttab=d.t;if(d.t==='weekly')await loadWeekly();if(d.t==='map')await loadMap();if(d.t==='words')await loadWords();if(d.t==='items')await loadItemsAdmin();if(d.t==='rewards')await loadRewardAdmin();if(d.t==='credits')await loadCredits();if(d.t==='students')await loadJoinLink();if(d.t==='onboarding')await loadOnboarding();render()},
+  async tab(d){UI.tab=d.t;UI.caveOn=false;UI.bt=null;UI.btFb=null;if(d.t==='house'){UI.hv='home';await Promise.all([loadHouse(),loadMap()])}if(d.t==='map')await loadMap();if(d.t==='rewards'&&W&&W.me&&W.me.role==='student'){try{W.rewards=await api.rpc('reward_shop')||W.rewards}catch(e){}}render();scrollTo(0,0)},async ttab(d){UI.ttab=d.t;document.querySelectorAll('.ttabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===d.t));if(d.t==='credits')render();if(d.t==='weekly')await loadWeekly();if(d.t==='map')await loadMap();if(d.t==='words')await loadWords();if(d.t==='items')await loadItemsAdmin();if(d.t==='rewards')await loadRewardAdmin();if(d.t==='credits')await loadCredits();if(d.t==='students')await loadJoinLink();if(d.t==='onboarding')await loadOnboarding();render()},
   async wkMove(d){UI.wk=Math.min(0,UI.wk+Number(d.d));await loadWeekly();render()},
   settle(d){call('settle',{students:[d.id],start:ymd(wkStart()),done:d.v==='1'},d.v==='1'?'입력 완료로 표시했습니다.':'미입력으로 되돌렸습니다.')},
   settleAll(){const ids=UI.weekly.filter(r=>wkTarget(r)&&!r.done_at).map(r=>r.student_id);if(ids.length)call('settle',{students:ids,start:ymd(wkStart()),done:true},ids.length+'명을 입력 완료로 표시했습니다.')},
