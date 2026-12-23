@@ -12,6 +12,7 @@
 -- v2.24: 장비 29종 3D 그림(assets/equipment)과 그림에 맞춘 이름, 몬스터별 장비 위치·크기·회전 맞춤(mw_gear_fit, 본사 원장)
 -- v2.28: 방 테마 30종 추가(베이커리·한옥·해적선·로켓·수정 동굴 등). 그림이 있는 테마만 학생 상점에 보임
 -- v2.29: EPL OS 숙제 연동 — mw_missions.source_ref('epl_os:<세션>:<항목>') + mw_sync_homework(선생님만). epl-os에서 저장한 숙제 항목이 학생 미션으로 배정됩니다.
+-- v2.30: 크리스마스 선물방 테마(t_xmas) 추가 — 원장님의 크리스마스 선물방(그림 assets/themes/t_xmas.webp, 에픽·겨울·무료)
 -- v2.25: 몬스터는 진화로만 성장(장비 전투력 끔, 장비·가구 데이터는 그대로 둠), 방 테마 12종(진화하면 열리는 테마 포함), 가구 자유 꾸미기는 화면에서 뺌
 -- v2.19: 친구 대결(같은 10문제를 각자 풀고 점수 비교, 서버가 시간 측정, 코인만, 하루 3번, 48시간 지나면 취소, 처음엔 꺼 둠)
 -- v2.18: 친구 집 방문 + 스티커(정해진 6종, 친구마다 하루 1개, 자유 글쓰기 없음). 방문은 임시 열쇠(visit_key)로만, 이름은 지도 표시 방식 그대로
@@ -552,6 +553,18 @@ update mw_shop_items i set preset = v.preset,
    ('t_chuseok','rare','autumn','{"wall": "wall_cream", "floor": "floor_wood", "layout": []}'::jsonb,null::jsonb),
    ('t_crystal','legend',null,'{"wall": "wall_star", "floor": "floor_marble", "layout": []}'::jsonb,'{"t": "books", "v": 15}'::jsonb),
    ('t_aurora','legend',null,'{"wall": "wall_star", "floor": "floor_cloud", "layout": []}'::jsonb,'{"t": "books", "v": 30}'::jsonb)
+  ) as v(id, rarity, season, preset, u)
+ where i.id = v.id;
+-- v2.30: 크리스마스 선물방 테마 1종(원장님이 EPL 전체 학생에게 선물 — 그림 assets/themes/t_xmas.webp). 원장이 고친 테마는 그대로
+insert into mw_shop_items(id, kind, name, price, min_level, sort) values
+ ('t_xmas','theme','원장님의 크리스마스 선물방',0,1,230)
+on conflict (id) do nothing;
+update mw_shop_items i set preset = v.preset,
+       rarity = case when i.meta_v < 2 then v.rarity else i.rarity end,
+       season = case when i.meta_v < 2 then v.season else i.season end,
+       unlock = case when i.meta_v < 2 then v.u else i.unlock end
+  from (values
+   ('t_xmas','epic','winter','{"wall": "wall_sky", "floor": "floor_wood", "layout": []}'::jsonb,null::jsonb)
   ) as v(id, rarity, season, preset, u)
  where i.id = v.id;
 -- v2.22: 아이템 기본 정보(원장이 고친 아이템은 건드리지 않음)
